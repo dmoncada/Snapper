@@ -39,6 +39,5 @@ class WikipediaClient:
         )
         if response.status_code == 404:
             return None
-
         response.raise_for_status()
         return PageSummary.model_validate(response.json())

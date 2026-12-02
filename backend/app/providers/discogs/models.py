@@ -44,6 +44,10 @@ class ReleaseRequest(BaseModel):
     curr_abbr: str | None = None
 
 
+class ArtistRequest(BaseModel):
+    artist_id: PositiveInt
+
+
 SearchType = Literal["release", "master", "artist", "label"]
 
 
@@ -80,7 +84,7 @@ class Artist(DiscogsModel):
     role: str | None = None
     tracks: str | None = None
     resource_url: str | None = None
-    anv_resource_url: str | None = None
+    thumbnail_url: str | None = None
 
 
 class Label(DiscogsModel):

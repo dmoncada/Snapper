@@ -1,4 +1,8 @@
-from app.api.models import AlbumCandidate
+from app.api.models import (
+    AlbumArtist,
+    AlbumDetailResponse,
+    AlbumSearchResult,
+)
 from app.providers.discogs.catalog import DiscogsCatalog
 from app.providers.discogs.models import (
     ReleaseRequest,
@@ -10,7 +14,7 @@ from app.providers.discogs.models import (
 async def search_candidates(
     request: SearchRequest,
     discogs: DiscogsCatalog,
-) -> list[AlbumCandidate]:
+) -> list[AlbumSearchResult]:
     response = await discogs.search(request)
 
     albums = []
@@ -18,20 +22,16 @@ async def search_candidates(
         artist, separator, title = result.title.partition(" - ")
 
         albums.append(
-            AlbumCandidate(
+            AlbumSearchResult(
                 id=result.id,
                 title=title if separator else result.title,
                 artist=artist if separator else result.title,
-                discogs_url=result.uri,
-                thumbnail_url=result.thumb,
-                cover_image_url=result.cover_image,
+                thumbnail_url=result.thumb or None,
                 country=result.country,
                 country_info=result.country_info,
                 year=result.year,
-                format=result.format,
-                label=result.label,
-                genre=result.genre,
-                barcode=result.barcode,
+                formats=result.format,
+                genres=result.genre,
             )
         )
 
@@ -47,14 +47,18 @@ async def get_release(
 
 
 def release_artist(release: ReleaseResponse) -> str:
-    first = release.artists[0]
-    return first.anv or first.name
+    return " ".join(
+        part
+        for artist in release.artists
+        for part in (artist.anv or artist.name, artist.join)
+        if part
+    )
 
 
 async def get_album(
     album_id: int,
     discogs: DiscogsCatalog,
-) -> AlbumCandidate:
+) -> AlbumDetailResponse:
     release = await get_release(album_id, discogs)
 
     primary_image = next(
@@ -62,17 +66,39 @@ async def get_album(
         release.images[0] if release.images else None,
     )
 
-    return AlbumCandidate(
+    return AlbumDetailResponse(
         id=release.id,
         title=release.title,
-        artist=release.artists[0].name,
+        artists=[
+            AlbumArtist(
+                id=artist.id,
+                name=artist.name,
+                alt_name=artist.anv or None,
+                thumbnail_url=artist.thumbnail_url,
+            )
+            for artist in release.artists
+        ],
+        extra_artists=[
+            AlbumArtist(
+                id=artist.id,
+                name=artist.name,
+                alt_name=artist.anv or None,
+                thumbnail_url=artist.thumbnail_url,
+            )
+            for artist in release.extraartists
+        ],
         discogs_url=release.uri,
         thumbnail_url=primary_image.uri150 if primary_image else None,
         cover_image_url=primary_image.uri if primary_image else None,
+        year=release.year,
         country=release.country,
         country_info=release.country_info,
-        year=release.year,
-        format=[item.name for item in release.formats],
-        label=[item.name for item in release.labels],
-        genre=release.genres,
+        formats=[item.name for item in release.formats],
+        labels=[item.name for item in release.labels],
+        genres=release.genres,
+        barcodes=[
+            identifier.value
+            for identifier in release.identifiers
+            if identifier.type == "Barcode" and identifier.value
+        ],
     )

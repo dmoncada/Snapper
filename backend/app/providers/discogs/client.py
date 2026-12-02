@@ -15,6 +15,8 @@ from app.core.rate_limit import RateLimitedAsyncTransport, SlidingWindowRateLimi
 from app.core.retry import is_retryable
 from app.providers.discogs.catalog import DiscogsCatalog
 from app.providers.discogs.models import (
+    Artist,
+    ArtistRequest,
     ReleaseRequest,
     ReleaseResponse,
     SearchRequest,
@@ -102,3 +104,7 @@ class DiscogsClient(DiscogsCatalog):
         params = request.model_dump(exclude={"release_id"}, exclude_none=True)
         data = await self._get(f"releases/{request.release_id}", params=params)
         return ReleaseResponse.model_validate(data)
+
+    async def get_artist(self, request: ArtistRequest) -> Artist:
+        data = await self._get(f"artists/{request.artist_id}")
+        return Artist.model_validate(data)

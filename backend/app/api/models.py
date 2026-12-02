@@ -1,10 +1,21 @@
 from typing import Annotated, Self
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic.json_schema import JsonSchemaValue
 
 from app.core.country import Country
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+def _require_response_arrays(schema: JsonSchemaValue) -> None:
+    # List defaults are always serialized, even when omitted at construction.
+    required = schema.setdefault("required", [])
+    required.extend(
+        name
+        for name, field_schema in schema["properties"].items()
+        if field_schema.get("type") == "array" and name not in required
+    )
 
 
 class AlbumSearchRequest(BaseModel):
@@ -19,40 +30,59 @@ class AlbumSearchRequest(BaseModel):
         return self
 
 
-class AlbumCandidate(BaseModel):
+class AlbumSearchResult(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_require_response_arrays)
+
     id: int
     title: str
     artist: str
-    discogs_url: str | None = None
     thumbnail_url: str | None = None
-    cover_image_url: str | None = None
     country: str | None = None
     country_info: Country | None = None
     year: int | None = None
-    format: list[str] = Field(default_factory=list)
-    label: list[str] = Field(default_factory=list)
-    genre: list[str] = Field(default_factory=list)
-    barcode: list[str] = Field(default_factory=list)
+    formats: list[str] = Field(default_factory=list)
+    genres: list[str] = Field(default_factory=list)
 
 
-# class TracklistRequest(BaseModel):
-#     discogs_id: PositiveInt
-#     album_title: NonEmptyStr
-#     album_artist: NonEmptyStr
-#     barcode: NonEmptyStr | None = None
+class AlbumArtist(BaseModel):
+    id: int | None = None
+    name: str
+    alt_name: str | None = None
+    thumbnail_url: str | None = None
 
 
-class TracklistTrack(BaseModel):
+class AlbumDetailResponse(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_require_response_arrays)
+
+    id: int
+    title: str
+    artists: list[AlbumArtist] = Field(default_factory=list)
+    extra_artists: list[AlbumArtist] = Field(default_factory=list)
+    discogs_url: str | None = None
+    thumbnail_url: str | None = None
+    cover_image_url: str | None = None
+    year: int | None = None
+    country: str | None = None
+    country_info: Country | None = None
+    formats: list[str] = Field(default_factory=list)
+    labels: list[str] = Field(default_factory=list)
+    genres: list[str] = Field(default_factory=list)
+    barcodes: list[str] = Field(default_factory=list)
+
+
+class AlbumTrack(BaseModel):
     id: int | None = None
     title: str
     position: str
-    duration: str
+    duration: int | None = None  # milliseconds
     preview_url: str | None = None
 
 
-class TracklistResponse(BaseModel):
+class AlbumTracksResponse(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_require_response_arrays)
+
     album_url: str | None = None
-    tracks: list[TracklistTrack] = Field(default_factory=list)
+    tracks: list[AlbumTrack] = Field(default_factory=list)
 
 
 class WikipediaExtract(BaseModel):
@@ -62,6 +92,5 @@ class WikipediaExtract(BaseModel):
     url: str
 
 
-class AlbumWikiResponse(BaseModel):
-    album: WikipediaExtract | None = None
-    artist: WikipediaExtract | None = None
+class WikipediaResponse(BaseModel):
+    summary: WikipediaExtract | None

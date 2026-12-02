@@ -5,8 +5,8 @@ import httpx2
 from pydantic import ValidationError
 from redis_fastapi import CacheBackend
 
-from app.api.handlers.albums import get_release  # , release_artist
-from app.api.models import TracklistResponse, TracklistTrack
+from app.api.handlers.albums import get_release
+from app.api.models import AlbumTrack, AlbumTracksResponse
 from app.core.cache import DAY, catalog_cache_key
 from app.core.matching import (
     best_matching_album,
@@ -51,15 +51,23 @@ async def resolve_tracks(
     discogs: DiscogsCatalog,
     itunes: ItunesCatalog,
     cache: CacheBackend,
-) -> TracklistResponse:
+) -> AlbumTracksResponse:
     discogs_release = await get_release(album_id, discogs)
 
     params = ResolutionParams(
         discogs_id=album_id,
         album_title=discogs_release.title,
-        album_artist=discogs_release.artists[0].name,
-        # album_artist=release_artist(discogs_release),
-        barcode=barcode,
+        album_artist=discogs_release.artists[0].name if discogs_release.artists else "",
+        barcode=normalize_barcode(barcode)
+        or next(
+            (
+                normalized
+                for identifier in discogs_release.identifiers
+                if identifier.type == "Barcode"
+                and (normalized := normalize_barcode(identifier.value)) is not None
+            ),
+            None,
+        ),
     )
 
     discogs_tracks = [
@@ -69,7 +77,7 @@ async def resolve_tracks(
     ]
 
     if not discogs_tracks:
-        return TracklistResponse()
+        return AlbumTracksResponse()
 
     audio_tracks, _ = _split_cd_dvd_tracks(discogs_release, discogs_tracks)
 
@@ -83,7 +91,7 @@ async def resolve_tracks(
             album = resolved.album
             album_url = None if album is None else album.collectionViewUrl
             album_tracks = _itunes_tracklist(resolved.tracks)
-            return TracklistResponse(album_url=album_url, tracks=album_tracks)
+            return AlbumTracksResponse(album_url=album_url, tracks=album_tracks)
 
     logger.warning(
         "iTunes could not resolve tracks for Discogs release %s (%s by %s; barcode: %s)",
@@ -93,7 +101,7 @@ async def resolve_tracks(
         params.barcode,
     )
 
-    return TracklistResponse(tracks=_discogs_tracklist(discogs_tracks))
+    return AlbumTracksResponse(tracks=_discogs_tracklist(discogs_tracks))
 
 
 def _artist_id_cache_key(artist_name: str, country: str = "US") -> str:
@@ -292,30 +300,37 @@ def _split_cd_dvd_tracks(
     return tracks, []
 
 
-def _itunes_tracklist(tracks: list[MusicItem]) -> list[TracklistTrack]:
+def _itunes_tracklist(tracks: list[MusicItem]) -> list[AlbumTrack]:
     return [
-        TracklistTrack(
+        AlbumTrack(
             id=track.trackId,
             title=track.trackName or "",
             position=f"{track.discNumber or 1}-{track.trackNumber}",
-            duration=(
-                f"{track.trackTimeMillis // 60_000}:"
-                f"{track.trackTimeMillis // 1_000 % 60:02}"
-                if track.trackTimeMillis is not None
-                else ""
-            ),
+            duration=track.trackTimeMillis,
             preview_url=track.previewUrl,
         )
         for track in tracks
     ]
 
 
-def _discogs_tracklist(tracks: list[Track]) -> list[TracklistTrack]:
+def _discogs_tracklist(tracks: list[Track]) -> list[AlbumTrack]:
     return [
-        TracklistTrack(
+        AlbumTrack(
             title=track.title,
             position=track.position or str(index),
-            duration=track.duration or "",
+            duration=_parse_discogs_duration(track.duration),
+            preview_url=None,
         )
         for index, track in enumerate(tracks, start=1)
     ]
+
+
+def _parse_discogs_duration(duration: str | None) -> int | None:
+    if not duration:
+        return None
+
+    try:
+        minutes, seconds = duration.split(":")
+        return (int(minutes) * 60 + int(seconds)) * 1000
+    except (ValueError, AttributeError):
+        return None
