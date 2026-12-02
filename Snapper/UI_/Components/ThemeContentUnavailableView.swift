@@ -9,44 +9,39 @@ enum ThemeContentUnavailableView {
     styled(
       title,
       systemImage: "tray.fill",
-      description: description,
+      description: Text(description),
       actions: actions,
     )
   }
 
-  static func error(
-    _ title: LocalizedStringResource,
-    description: LocalizedStringResource,
+  static func search<Actions: View>(
+    text: String,
+    @ViewBuilder actions: () -> Actions = { EmptyView() },
   ) -> some View {
     styled(
-      title,
-      systemImage: "xmark.circle.fill",
-      description: description,
-    )
-  }
-
-  static func search(
-    _ title: LocalizedStringResource,
-    description: LocalizedStringResource,
-  ) -> some View {
-    styled(
-      title,
-      systemImage: "magnifyingglass",
-      description: description,
-    )
-  }
-
-  static func search(text: String) -> some View {
-    search(
       .searchNoResultsTitle(text: text),
-      description: .searchNoResultsDesc,
+      systemImage: "magnifyingglass",
+      description: Text(.searchNoResultsDescription),
+      actions: actions,
+    )
+  }
+
+  static func error<Actions: View>(
+    _ error: LocalizedError,
+    @ViewBuilder actions: () -> Actions = { EmptyView() },
+  ) -> some View {
+    styled(
+      .errorTitle,
+      systemImage: "xmark.circle.fill",
+      description: Text(error.localizedDescription),
+      actions: actions,
     )
   }
 
   private static func styled<Actions: View>(
     _ title: LocalizedStringResource,
     systemImage: String,
-    description: LocalizedStringResource,
+    description: Text,
     @ViewBuilder actions: () -> Actions = { EmptyView() },
   ) -> some View {
     ContentUnavailableView {
@@ -54,11 +49,12 @@ enum ThemeContentUnavailableView {
         .font(.zillaSlab(.title2).bold())
         .foregroundStyle(.primary)
     } description: {
-      Text(description)
+      description
         .font(.gillSans(.title3))
         .foregroundStyle(.secondary)
     } actions: {
       actions()
+        .labelStyle(.badge(appearance: .highlighted))
     }
     .foregroundStyle(
       .themePrimary,
@@ -66,3 +62,17 @@ enum ThemeContentUnavailableView {
     )
   }
 }
+
+#if DEBUG
+#Preview("Empty") {
+  ThemeContentUnavailableView.empty("Empty", description: "Description") {
+    Button("Retry", systemImage: "arrow.circlepath") {}
+  }
+}
+#Preview("Search") {
+  ThemeContentUnavailableView.search(text: "Preview")
+}
+#Preview("Error") {
+  ThemeContentUnavailableView.error(.preview)
+}
+#endif

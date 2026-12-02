@@ -4,6 +4,17 @@
     "" : {
 
     },
+    ".tools.retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        }
+      }
+    },
     "Albums need a captured location to appear on the map." : {
 
     },
@@ -62,14 +73,39 @@
     "Clear" : {
 
     },
-    "Could not add album" : {
-
-    },
     "Could not look up this barcode: %@" : {
 
     },
     "Error" : {
 
+    },
+    "error.description.sample" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong while loading your album. Please try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocurrió un error al cargar tu album. Por favor intenta más tarde."
+          }
+        }
+      }
+    },
+    "error.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An error occurred"
+          }
+        }
+      }
     },
     "filters.all" : {
       "comment" : "History filter showing all albums.",
@@ -551,6 +587,7 @@
 
     },
     "Loading cancelled." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -648,7 +685,7 @@
         }
       }
     },
-    "search.noResults.desc" : {
+    "search.noResults.description" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -686,9 +723,6 @@
           }
         }
       }
-    },
-    "The album could not be saved: %@" : {
-
     },
     "tools.cancel" : {
       "extractionState" : "manual",
@@ -959,6 +993,7 @@
       }
     },
     "Unable to load tracks: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {

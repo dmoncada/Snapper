@@ -5,30 +5,35 @@ struct AlbumWikipediaSection: View {
   let url: URL?
   let title: String
   let extract: String
+  let thumbnailUrl: URL?
 
-  init(url: URL, title: String, extract: String) {
+  init(
+    url: URL,
+    title: String,
+    extract: String,
+    thumbnailUrl: URL? = nil,
+  ) {
     self.url = url
     self.title = title
     self.extract = extract
+    self.thumbnailUrl = thumbnailUrl
   }
 
-  init(_ info: WikipediaInfo) {
+  init(
+    _ info: Summary,
+    thumbnailUrl: URL? = nil,
+  ) {
     self.url = info.url
-    self.title = info.title ?? ""
-    self.extract = info.extract ?? ""
+    self.title = info.title
+    self.extract = info.extract
+    self.thumbnailUrl = thumbnailUrl
   }
 
-  @State private var articleExpanded = true
+  @State private var isExpanded = true
 
   private var attributedExtract: AttributedString {
-    guard var attributed = try? AttributedString(markdown: extract) else {
+    guard let attributed = try? AttributedString(markdown: extract) else {
       return AttributedString(extract)
-    }
-
-    for run in attributed.runs {
-      if run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true {
-        attributed[run.range].font = .zillaSlab(.callout).bold()
-      }
     }
 
     return attributed
@@ -36,18 +41,27 @@ struct AlbumWikipediaSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      DisclosureGroup(isExpanded: $articleExpanded) {
+      DisclosureGroup(isExpanded: $isExpanded) {
         Text(attributedExtract)
-          .font(.gillSans(.callout))
+          .font(.zillaSlab(.callout))
           .lineLimit(4)
           .padding(12)
       } label: {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(title)
-            .font(.zillaSlab(.headline).bold())
+        HStack(spacing: Spacing.sm) {
+          if let url = thumbnailUrl {
+            CachedImage(url: url)
+              .scaledToFill()
+              .frame(width: 32, height: 32)
+              .clipShape(.circle)
+          }
 
-          Text(.Detail.sectionsWikiCaption)
-            .font(.gillSans(.caption))
+          VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+              .font(.zillaSlab(.headline).bold())
+
+            Text(.Detail.sectionsWikiCaption)
+              .font(.gillSans(.caption))
+          }
         }
       }
       .disclosureGroupStyle(.theme(.surface1))
@@ -71,11 +85,17 @@ struct AlbumWikipediaSection: View {
   let url: URL = .applicationDirectory
   let title = "Lorem ipsum"
   let extract =
-    "**Lorem ipsum** dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+    "**_Lorem ipsum_** dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+  let thumbnailUrl = URL(string: "https://picsum.photos/64/64")
 
   WithColorSchemes {
-    AlbumWikipediaSection(url: url, title: title, extract: extract)
-      .padding()
+    AlbumWikipediaSection(
+      url: url,
+      title: title,
+      extract: extract,
+      thumbnailUrl: thumbnailUrl,
+    )
+    .padding()
   }
 }
 #endif

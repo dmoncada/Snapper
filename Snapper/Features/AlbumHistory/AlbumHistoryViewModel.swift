@@ -38,9 +38,8 @@ final class AlbumHistoryViewModel {
   }
 
   func refreshAvailableFilters() {
-    let albums = (try? context.fetch(FetchDescriptor<Album>())) ?? []
-
-    let genres = Set(albums.flatMap(\.genre).map(\.name))
+    let albums: [Album] = context.fetchAll()
+    let genres = Set(albums.flatMap(\.genres).map(\.name))
 
     for genre in genres where AlbumGenre(rawValue: genre) == nil {
       if unknownGenres.insert(genre).inserted {
@@ -68,8 +67,9 @@ final class AlbumHistoryViewModel {
   subscript(isSelected filter: AlbumHistoryFilter) -> Bool {
     get { selectedFilters.contains(filter) }
     set {
-      if newValue == selectedFilters.contains(filter) { return }
-      toggleFilter(filter)
+      if newValue != selectedFilters.contains(filter) {
+        toggleFilter(filter)
+      }
     }
   }
 
@@ -92,6 +92,24 @@ final class AlbumHistoryViewModel {
     }
   }
 
+  var title: LocalizedStringResource {
+    .History.title
+  }
+
+  var subtitle: LocalizedStringResource {
+    if isSelecting, selectedIds.isEmpty == false {
+      return .History.selected(count: selectedIds.count)
+    }
+
+    let filtersApplied = selectedFilters != [.all]
+
+    if filtersApplied {
+      return .History.subtitle(count: filteredCount)
+    }
+
+    return .History.subtitle(count: albumCount)
+  }
+
   var descriptor: FetchDescriptor<Album> {
     let criterion = sort.criterion
     let order = sort.getOrder(for: criterion)
@@ -104,7 +122,7 @@ final class AlbumHistoryViewModel {
 
     let isMatch = #Predicate<Album> { album in
       searchText.isEmpty
-        || album.artist.localizedStandardContains(searchText)
+        || (album.artists.first?.name.localizedStandardContains(searchText) ?? false)
         || album.title.localizedStandardContains(searchText)
     }
 
@@ -118,7 +136,7 @@ final class AlbumHistoryViewModel {
       isGenre = #Predicate { _ in true }
     } else {
       isGenre = #Predicate { album in
-        album.genre.contains { genre in
+        album.genres.contains { genre in
           selectedGenreNames.contains(genre.name)
         }
       }
@@ -149,7 +167,7 @@ final class AlbumHistoryViewModel {
 
     case .artistName:
       sortDescriptor = SortDescriptor(
-        \.artist,
+        \.artists.first?.name,
         order: order == .ascending ? .forward : .reverse,
       )
     }
@@ -179,20 +197,6 @@ final class AlbumHistoryViewModel {
     }
 
     return .noFilterResults
-  }
-
-  var resolvedSubtitle: LocalizedStringResource {
-    if isSelecting, selectedIds.isEmpty == false {
-      return .History.selected(count: selectedIds.count)
-    }
-
-    let filtersApplied = selectedFilters != [.all]
-
-    if filtersApplied {
-      return .History.subtitle(count: filteredCount)
-    }
-
-    return .History.subtitle(count: albumCount)
   }
 
   var currentOrder: Binding<SortOrder> {
@@ -230,17 +234,17 @@ final class AlbumHistoryViewModel {
   }
 
   func delete(_ album: Album) {
-    context.delete(album)
+    try? AlbumCatalog.delete([album], in: context)  // TODO: rollback on fail.
+
     refreshAvailableFilters()
     saveAndReloadWidget()
   }
 
   func batchDelete(ids: Set<Album.ID>) {
-    guard let history = try? context.fetch(FetchDescriptor<Album>()) else { return }
+    let history: [Album] = context.fetchAll()
+    let albums = history.filter { ids.contains($0.id) }
 
-    for album in history where ids.contains(album.id) {
-      context.delete(album)
-    }
+    try? AlbumCatalog.delete(albums, in: context)  // TODO: rollback on fail.
 
     refreshAvailableFilters()
     saveAndReloadWidget()

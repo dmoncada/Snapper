@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension ContainerValues {
+  @Entry var isActive = false
+}
+
 struct ThemeSection<Content: View>: View {
   private let content: Content
 
@@ -8,39 +12,43 @@ struct ThemeSection<Content: View>: View {
   }
 
   var body: some View {
-    ForEach(sections: content) { section in
-      VStack(alignment: .leading, spacing: 0) {
-        if section.header.isEmpty == false {
-          section.header
-            .withThemeSectionHeaderStyle()
-            .padding(.bottom, Padding.xl)
-        }
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(sections: content) { section in
+        VStack(alignment: .leading, spacing: 0) {
+          if section.header.isEmpty == false {
+            section.header
+              .withThemeSectionHeaderStyle()
+              .padding(.bottom, Padding.xl)
+          }
 
-        Group(subviews: section.content) { rows in
-          VStack(spacing: 0) {
-            ForEach(rows.indices, id: \.self) { index in
-              rows[index]
-                .padding(.vertical, Padding.lg)
+          Group(subviews: section.content) { rows in
+            VStack(spacing: 0) {
+              ForEach(rows.enumerated(), id: \.element.id) { index, row in
+                let isActive = row.containerValues.isActive
 
-              if index < rows.count - 1 {
-                Divider()
-                  .withThemeDividerStyle()
+                row
+                  .padding(.vertical, Padding.lg)
+                  .foregroundStyle(
+                    isActive ? .accent : .themePrimary,
+                    isActive ? .accent : .themeSecondary,
+                  )
+
+                if index < rows.count - 1 {
+                  Divider()
+                    .withThemeDividerStyle()
+                }
               }
             }
           }
-        }
 
-        if section.footer.isEmpty == false {
-          section.footer
-            .withThemeSectionFooterStyle()
-            .padding(.top, Padding.xl)
+          if section.footer.isEmpty == false {
+            section.footer
+              .withThemeSectionFooterStyle()
+              .padding(.top, Padding.xl)
+          }
         }
       }
     }
-    .foregroundStyle(
-      .themePrimary,
-      .themeSecondary,
-    )
   }
 }
 
@@ -79,13 +87,10 @@ private struct ButtonRow: View {
 
         LabeledContent(leading, value: trailing)
       }
-      .foregroundStyle(
-        isActive ? .accent : .themePrimary,
-        isActive ? .accent : .themeSecondary,
-      )
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .containerValue(\.isActive, isActive)
   }
 }
 

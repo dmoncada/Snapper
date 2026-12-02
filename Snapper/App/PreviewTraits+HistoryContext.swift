@@ -50,8 +50,8 @@ private struct HistoryPreview: View {
     self.container = container
 
     let client: ApiClient = .stub(container)
-    let logger1 = PreviewLoggerFactory.makeLogger("detail")
-    let logger2 = PreviewLoggerFactory.makeLogger("history")
+    let logger1: Logger = .preview("detail")
+    let logger2: Logger = .preview("history")
 
     _detailViewModel = State(
       initialValue: .init(logger: logger1, apiClient: client)

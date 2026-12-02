@@ -4,7 +4,7 @@ struct TrackFixture: Codable {
   var id: UUID
   var title: String
   var position: String
-  var duration: String
+  var duration: Int?
   var previewUrl: URL?
 
   init(track: Track) {

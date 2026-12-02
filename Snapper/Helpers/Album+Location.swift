@@ -18,13 +18,18 @@ extension Album {
   }
 
   var locationStatus: AlbumLocationStatus {
-    if let raw = locationStatusRaw, let status = AlbumLocationStatus(rawValue: raw) {
-      return status
-    }
+    get {
+      if let raw = locationStatusRaw, let status = AlbumLocationStatus(rawValue: raw) {
+        return status
+      }
 
-    return location == nil
-      ? .unavailable
-      : .captured
+      return location == nil
+        ? .unavailable
+        : .captured
+    }
+    set {
+      locationStatusRaw = newValue.rawValue
+    }
   }
 }
 

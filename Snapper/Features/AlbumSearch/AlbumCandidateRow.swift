@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct AlbumCandidateRow: View {
-  let album: Album
+  let album: AlbumSearchResultDto
+
+  init(candidate: AlbumSearchCandidate) {
+    album = candidate.response
+  }
 
   private let size: CGFloat = 64
 
@@ -27,7 +31,7 @@ struct AlbumCandidateRow: View {
       Spacer()
 
       FlowLayout(alignment: .trailing) {
-        if let country = album.countryCode {
+        if let country = album.countryInfo?.alpha2 {
           Text(country)
             .badgeStyle()
         }
@@ -68,14 +72,20 @@ private struct AlbumThumbnail: View {
   }
 }
 
-extension Album {
+extension AlbumSearchResultDto {
   var mediaFormats: [AlbumFormat] {
-    format.compactMap { AlbumFormat(rawValue: $0.lowercased()) }
+    formats.compactMap { AlbumFormat(rawValue: $0.lowercased()) }
   }
 }
 
 #if DEBUG
 import SwiftData
+
+extension AlbumCandidateRow {
+  fileprivate init(response: AlbumSearchResultDto) {
+    album = response
+  }
+}
 
 #Preview(traits: .withSampleData) {
   @Previewable @Query(sort: \Album.selectedAt, order: .reverse) var albums: [Album]
@@ -85,7 +95,7 @@ import SwiftData
       Button {
         // No-op.
       } label: {
-        AlbumCandidateRow(album: album)
+        AlbumCandidateRow(response: AlbumSearchResultDto.fromModel(album))
       }
       .padding()
     }

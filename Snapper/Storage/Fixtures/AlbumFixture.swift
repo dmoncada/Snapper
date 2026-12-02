@@ -5,7 +5,7 @@ struct AlbumFixture: Codable {
   var discogsId: Int
 
   var title: String
-  var artist: String
+  var artists: [ArtistFixture]
 
   var musicUrl: URL?
   var discogsUrl: URL?
@@ -16,10 +16,10 @@ struct AlbumFixture: Codable {
   var countryCode: String?
   var year: Int?
 
-  var format: [String]
-  var label: [String]
-  var genre: [String]
-  var barcode: [String]
+  var formats: [String]
+  var labels: [String]
+  var genres: [String]
+  var barcodes: [String]
 
   var selectedAt: Date
   var latitude: Double?
@@ -31,8 +31,9 @@ struct AlbumFixture: Codable {
   init(album: Album) {
     id = album.id
     discogsId = album.discogsId
+
     title = album.title
-    artist = album.artist
+    artists = album.artists.map(ArtistFixture.init)
 
     musicUrl = album.musicUrl
     discogsUrl = album.discogsUrl
@@ -43,10 +44,10 @@ struct AlbumFixture: Codable {
     countryCode = album.countryCode
     year = album.year
 
-    format = album.format
-    label = album.label
-    genre = album.genre.map(\.name)
-    barcode = album.barcode
+    formats = album.formats.unique()
+    labels = album.labels.unique()
+    genres = album.genres.map(\.name).unique()
+    barcodes = album.barcodes.unique()
 
     selectedAt = album.selectedAt
     latitude = album.latitude
@@ -61,17 +62,16 @@ struct AlbumFixture: Codable {
       id: id,
       discogsId: discogsId,
       title: title,
-      artist: artist,
       discogsUrl: discogsUrl,
       thumbnailUrl: thumbnailUrl,
       coverImageUrl: coverImageUrl,
       countryName: countryName,
       countryCode: countryCode,
       year: year,
-      format: format,
-      label: label,
-      genre: genre,
-      barcode: barcode,
+      formats: formats,
+      labels: labels,
+      // genres: genres,
+      barcodes: barcodes,
       selectedAt: selectedAt,
     )
 

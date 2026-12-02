@@ -16,12 +16,12 @@ struct AlbumDetailSplitView: View {
           VStack(alignment: .leading, spacing: Spacing.lg) {
             AlbumHeaderSection(album: album)
 
-            if album.artistInfo.hasInfo {
-              AlbumWikipediaSection(album.artistInfo.get())
+            if let summary = album.summary {
+              AlbumWikipediaSection(summary)
             }
 
-            if album.albumInfo.hasInfo {
-              AlbumWikipediaSection(album.albumInfo.get())
+            if let summary = album.artist?.summary {
+              AlbumWikipediaSection(summary)
             }
 
             if let location = album.location {

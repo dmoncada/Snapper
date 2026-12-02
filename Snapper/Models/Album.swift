@@ -8,7 +8,12 @@ final class Album: Identifiable {
   var discogsId: Int
 
   var title: String
-  var artist: String
+
+  @Relationship(
+    deleteRule: .nullify,
+    inverse: \Artist.albums,
+  )
+  var artists: [Artist] = []
 
   var musicUrl: URL?
   var discogsUrl: URL?
@@ -19,16 +24,16 @@ final class Album: Identifiable {
   var countryCode: String?
   var year: Int?
 
-  var format: [String]
-  var label: [String]
+  var formats: [String]
+  var labels: [String]
 
   @Relationship(
     deleteRule: .nullify,
     inverse: \Genre.albums,
   )
-  var genre: [Genre] = []
+  var genres: [Genre] = []
 
-  var barcode: [String]
+  var barcodes: [String]
 
   var selectedAt: Date
 
@@ -38,55 +43,48 @@ final class Album: Identifiable {
 
   var isFavorite: Bool = false
 
-  var wikipediaArtistUrl: URL?
-  var wikipediaArtistTitle: String?
-  var wikipediaArtistExtract: String?
-
-  var wikipediaAlbumUrl: URL?
-  var wikipediaAlbumTitle: String?
-  var wikipediaAlbumExtract: String?
-
   @Relationship(
     deleteRule: .cascade,
     inverse: \Track.album,
   )
   var tracks: [Track] = []
 
+  @Relationship(deleteRule: .cascade)
+  var summary: Summary?
+
   init(
     id: UUID = UUID(),
     discogsId: Int,
     title: String,
-    artist: String,
     discogsUrl: URL?,
     thumbnailUrl: URL?,
     coverImageUrl: URL?,
     countryName: String?,
     countryCode: String?,
     year: Int?,
-    format: [String],
-    label: [String],
-    genre: [String],
-    barcode: [String],
+    formats: [String],
+    labels: [String],
+    barcodes: [String],
     selectedAt: Date,
   ) {
     self.id = id
     self.discogsId = discogsId
     self.title = title
-    self.artist = artist
     self.discogsUrl = discogsUrl
     self.thumbnailUrl = thumbnailUrl
     self.coverImageUrl = coverImageUrl
     self.countryName = countryName
     self.countryCode = countryCode
     self.year = year
-    self.format = format
-    self.label = label
-    self.genre =
-      genre
-      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-      .filter { $0.isEmpty == false }
-      .map { Genre(name: $0) }
-    self.barcode = barcode
+    self.formats = formats
+    self.labels = labels
+    self.barcodes = barcodes
     self.selectedAt = selectedAt
+  }
+}
+
+extension Album {
+  var artist: Artist? {
+    artists.first
   }
 }

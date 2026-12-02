@@ -27,13 +27,15 @@ struct DynamicQueryView<Element: PersistentModel, Content: View>: View {
 private struct TestDynamicQueryView: View {
   var descriptor: FetchDescriptor<Album> {
     let fetch = #Predicate<Album> { _ in true }
-    let sort = SortDescriptor<Album>(\.artist, order: .forward)
+    let sort = SortDescriptor<Album>(\.artist?.name, order: .forward)
     return FetchDescriptor(predicate: fetch, sortBy: [sort])
   }
 
   var body: some View {
     DynamicQueryView(descriptor) { items in
-      let albums = Dictionary(grouping: items, by: \.artist)
+      let albums = Dictionary(grouping: items) {
+        $0.artist?.name ?? "Unknown"
+      }
 
       List {
         ForEach(albums.keys.sorted(), id: \.self) { artist in

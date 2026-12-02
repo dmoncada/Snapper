@@ -34,6 +34,10 @@ extension Radius {
   static var badge: CGFloat { sm }
 }
 
+extension LineWidth {
+  static var hairline: CGFloat { sm }
+}
+
 enum Typography {
   struct AlbumDetail {
     let title: Font = .zillaSlab(.title).bold()

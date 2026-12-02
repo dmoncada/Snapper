@@ -1,8 +1,30 @@
 import Foundation
+import Logging
+
+extension AlbumTracksResponseDto {
+  static let empty = Self(
+    albumUrl: nil,
+    tracks: [],
+  )
+}
+
+extension WikipediaResponseDto {
+  static let empty = Self(summary: nil)
+}
+
+extension CountryDto {
+  static let unitedStates = CountryDto(
+    alpha2: "US",
+    alpha3: "USA",
+    numeric: "840",
+    name: "United States",
+    officialName: "United States of America",
+  )
+}
 
 extension Album {
   convenience init(
-    dto: AlbumDto,
+    dto: AlbumDetailResponseDto,
     selectedAt: Date = .now,
   ) {
     self.init(
@@ -10,48 +32,102 @@ extension Album {
       // discogsId: dto.discogsId,
       discogsId: dto.id,
       title: dto.title,
-      artist: dto.artist,
-      discogsUrl: dto.discogsUrl.flatMap(URL.init(string:)),
-      thumbnailUrl: dto.thumbnailUrl.flatMap(URL.init(string:)),
-      coverImageUrl: dto.coverImageUrl.flatMap(URL.init(string:)),
+
+      discogsUrl: dto.discogsUrl,
+      thumbnailUrl: dto.thumbnailUrl,
+      coverImageUrl: dto.coverImageUrl,
+
       countryName: dto.countryInfo?.name ?? dto.country,
       countryCode: dto.countryInfo?.alpha2,
       year: dto.year,
-      format: dto.format,
-      label: dto.label,
-      genre: dto.genre,
-      barcode: dto.barcode,
+
+      formats: dto.formats.unique(),
+      labels: dto.labels.unique(),
+      // genres: dto.genres.unique(),
+      barcodes: dto.barcodes.unique(),
       selectedAt: selectedAt,
+    )
+  }
+}
+
+extension Artist {
+  convenience init?(
+    dto: AlbumArtistDto
+  ) {
+    guard let id = dto.id else {
+      Logger.current.warning("Received artist with no ID: \(dto)")
+      return nil
+    }
+
+    self.init(
+      discogsId: id,
+      name: dto.name,
+      altName: dto.altName,
+      thumbnailUrl: dto.thumbnailUrl,
     )
   }
 }
 
 extension Track {
   convenience init(
-    dto: TrackDto,
-    album: Album,
+    dto: AlbumTrackDto,
+    album: Album?,
   ) {
     self.init(
       id: UUID(),
       title: dto.title,
       position: dto.position,
       duration: dto.duration,
-      previewUrl: dto.previewUrl.flatMap(URL.init(string:)),
+      previewUrl: dto.previewUrl,
       album: album,
     )
   }
 }
 
-extension AlbumDto {
-  static func fromModel(_ model: Album) -> AlbumDto {
-    AlbumDto(
+extension Summary {
+  convenience init(
+    dto: WikipediaExtractDto,
+    fetchedAt: Date = .now,
+  ) {
+    self.init(
+      url: dto.url,
+      title: dto.title,
+      extract: dto.extractMarkdown,
+      fetchedAt: fetchedAt,
+    )
+  }
+}
+
+extension AlbumSearchResultDto {
+  static func fromModel(_ model: Album) -> Self {
+    Self(
       id: model.discogsId,
       title: model.title,
-      artist: model.artist,
+      artist: model.artist?.name ?? "",
+      thumbnailUrl: model.thumbnailUrl,
+      country: "United States",
+      countryInfo: .unitedStates,
+      year: model.year,
+      formats: model.formats,
+      genres: model.genres.map(\.name),
+    )
+  }
+}
 
-      discogsUrl: model.discogsUrl?.absoluteString,
-      thumbnailUrl: model.thumbnailUrl?.absoluteString,
-      coverImageUrl: model.coverImageUrl?.absoluteString,
+extension AlbumDetailResponseDto {
+  static func fromModel(_ model: Album) -> Self {
+    Self(
+      id: model.discogsId,
+      title: model.title,
+
+      artists: [],
+      extraArtists: [],
+
+      discogsUrl: model.discogsUrl,
+      thumbnailUrl: model.thumbnailUrl,
+      coverImageUrl: model.coverImageUrl,
+
+      year: model.year,
 
       country: model.countryName,
       countryInfo: model.countryCode.map {
@@ -64,23 +140,22 @@ extension AlbumDto {
         )
       },
 
-      year: model.year,
-      format: model.format,
-      label: model.label,
-      genre: model.genre.map(\.name),
-      barcode: model.barcode,
+      formats: model.formats,
+      labels: model.labels,
+      genres: model.genres.map(\.name),
+      barcodes: model.barcodes,
     )
   }
 }
 
-extension TrackDto {
-  static func fromModel(_ model: Track) -> TrackDto {
-    TrackDto(
+extension AlbumTrackDto {
+  static func fromModel(_ model: Track) -> AlbumTrackDto {
+    AlbumTrackDto(
       id: model.id.hashValue,
       title: model.title,
       position: model.position,
       duration: model.duration,
-      previewUrl: model.previewUrl?.absoluteString,
+      previewUrl: model.previewUrl,
     )
   }
 }

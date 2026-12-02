@@ -4,14 +4,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class AlbumDetailViewModel {
-  enum State {
-    case ready
-    case loading
-    case cancelled
-    case success([Track])
-    case failure(String)
-    // case failure(LocalizedError)
-  }
+  typealias TracksResult = [Track]
+  typealias SummaryResult = (
+    Summary?,
+    Summary?
+  )
 
   init(
     logger: Logger = .current,
@@ -21,38 +18,128 @@ final class AlbumDetailViewModel {
     self.apiClient = apiClient
   }
 
-  private(set) var state: State = .ready
+  private(set) var tracksState:
+    LoadingState<
+      TracksResult,
+      TracksError
+    > = .ready
+
+  private(set) var summaryState:
+    LoadingState<
+      SummaryResult,
+      SummaryError,
+    > = .ready
 
   private let logger: Logger
   private let apiClient: ApiClient
 
-  func resolveTracks(for album: Album) async {
+  func fetchTracks(for album: Album) async {
     guard album.tracks.isEmpty else {
-      state = .success(album.tracks.positionSorted)
+      tracksState = .loaded(album.tracks.positionSorted)
       return
     }
 
-    state = .loading
+    tracksState = .loading
 
     do {
-      let response = try await apiClient.resolveTracks(for: album)
+      let response = try await apiClient.fetchAlbumTracks(id: album.discogsId)
       try Task.checkCancellation()
 
-      guard album.tracks.isEmpty else {
-        state = .success(album.tracks)
-        return
-      }
-
-      album.musicUrl = response.albumUrl.flatMap(URL.init(string:))
+      album.musicUrl = response.albumUrl
       album.tracks = response.tracks.map { Track(dto: $0, album: album) }
       logger.debug("Resolved: \(album.tracks.count)")
 
-      state = .success(album.tracks.positionSorted)
+      tracksState = .loaded(album.tracks.positionSorted)
     } catch is CancellationError {
-      state = .cancelled
+      // No-op.
     } catch {
-      state = .failure(error.localizedDescription)
+      logger.error("Error: \(error.localizedDescription)", error: error)
+      tracksState = .failed(.init())
     }
+  }
+
+  func fetchSummary(for album: Album) async {
+    guard let artist = album.artist else {
+      logger.warning("Received album with no artist, ID: \(album.discogsId)")
+      summaryState = .failed(.init())
+      return
+    }
+
+    let cutoff: Date = .now.subtracting(.months(1))
+    let needsArtistSummary = artist.summary.map { $0.fetchedAt < cutoff } ?? true
+    let needsAlbumSummary = album.summary.map { $0.fetchedAt < cutoff } ?? true
+
+    guard needsArtistSummary || needsAlbumSummary else {
+      summaryState = .loaded((artist.summary, album.summary))
+      return
+    }
+
+    summaryState = .loading
+
+    let artistId = artist.discogsId
+    let albumId = album.discogsId
+
+    do {
+      async let artistTask =
+        needsArtistSummary
+        ? fetchSummary(for: .artist(id: artistId))
+        : nil
+
+      async let albumTask =
+        needsAlbumSummary
+        ? fetchSummary(for: .album(id: albumId))
+        : nil
+
+      let (artistDto, albumDto) = try await (
+        artistTask,
+        albumTask,
+      )
+
+      try Task.checkCancellation()
+
+      let fetchedAt: Date = .now
+
+      if let artistDto {
+        artist.summary = artist.summary?.refreshed(with: fetchedAt) ?? Summary(dto: artistDto)
+      }
+      if let albumDto {
+        album.summary = album.summary?.refreshed(with: fetchedAt) ?? Summary(dto: albumDto)
+      }
+
+      summaryState = .loaded((artist.summary, album.summary))
+    } catch is CancellationError {
+      // No-op.
+    } catch {
+      logger.error("Error: \(error.localizedDescription)", error: error)
+      summaryState = .failed(.init())
+    }
+  }
+
+  private func fetchSummary(
+    for kind: ModelKind
+  ) async throws -> WikipediaExtractDto? {
+    let response: WikipediaResponseDto
+
+    switch kind {
+    case .artist(let artistId):
+      response = try await apiClient.fetchArtistSummary(id: artistId)
+    case .album(let albumId):
+      response = try await apiClient.fetchAlbumSummary(id: albumId)
+    }
+
+    return response.summary
+  }
+
+  private enum ModelKind {
+    case artist(id: Int)
+    case album(id: Int)
+  }
+}
+
+extension Summary {
+  fileprivate func refreshed(with fetchedAt: Date) -> Self {
+    self.fetchedAt = fetchedAt
+    return self
   }
 }
 
@@ -62,11 +149,14 @@ extension Array where Element == Track {
   }
 }
 
-extension ApiClient {
-  fileprivate func resolveTracks(for album: Album) async throws -> TracklistResponseDto {
-    try await resolveTracks(
-      discogsId: album.discogsId,
-      barcode: album.barcode.first,
-    )
+struct TracksError: LocalizedError {
+  var errorDescription: String? {
+    ""
+  }
+}
+
+struct SummaryError: LocalizedError {
+  var errorDescription: String? {
+    ""
   }
 }

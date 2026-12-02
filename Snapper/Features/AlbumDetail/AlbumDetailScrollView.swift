@@ -15,12 +15,12 @@ struct AlbumDetailScrollView: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
           AlbumHeaderSection(album: album, showFavorite: showMetadata)
 
-          if showMetadata, album.artistInfo.hasInfo {
-            AlbumWikipediaSection(album.artistInfo.get())
+          if let summary = album.artist?.summary {
+            AlbumWikipediaSection(summary, thumbnailUrl: album.artist?.thumbnailUrl)
           }
 
-          if showMetadata, album.albumInfo.hasInfo {
-            AlbumWikipediaSection(album.albumInfo.get())
+          if let summary = album.summary {
+            AlbumWikipediaSection(summary)
           }
 
           if showMetadata, let location = album.location {

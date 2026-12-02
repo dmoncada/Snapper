@@ -3,9 +3,11 @@ import SwiftUI
 struct BadgeModifier: ViewModifier {
   @Environment(\.controlSize) private var controlSize
 
+  @ScaledMetric(relativeTo: .body) private var scaledPadding = Padding.md
+
   func body(content: Content) -> some View {
     content
-      .padding(Padding.md)
+      .padding(scaledPadding)
       .font(Typography.badge.for(controlSize))
       .foregroundStyle(.primary)
       .background {

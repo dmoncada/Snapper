@@ -24,9 +24,11 @@ struct LiveDependencies: AppDependencies {
       fatalError("Unable to create schema.")
     }
 
+    #if DEBUG
     if let location = modelContainer.mainContext.sqliteLocation {
       print(location)
     }
+    #endif
 
     Self.initLogging()
 

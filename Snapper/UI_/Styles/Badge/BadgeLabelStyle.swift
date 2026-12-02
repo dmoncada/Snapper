@@ -8,6 +8,8 @@ struct BadgeLabelStyle<
 >: LabelStyle {
   @Environment(\.controlSize) private var controlSize
 
+  @ScaledMetric(relativeTo: .body) private var scaledPadding = Padding.md
+
   private let textStyle: TextStyle
   private let iconStyle: IconStyle
   private let lineStyle: LineStyle
@@ -43,7 +45,7 @@ struct BadgeLabelStyle<
           .foregroundStyle(iconStyle)
       }
     }
-    .padding(Padding.md)
+    .padding(scaledPadding)
     .font(Typography.badge.for(controlSize))
     .background {
       RoundedRectangle(cornerRadius: Radius.badge)

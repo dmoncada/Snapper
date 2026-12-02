@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import SwiftData
 
@@ -70,24 +71,25 @@ enum SampleDataLoader {
     limit: Int? = nil,
     replacingExisting: Bool = false,
   ) throws {
-    if replacingExisting {
-      try context.delete(model: Album.self)
-      // Album.tracks uses a cascade delete rule.
+    let fixtures = limit.map { Array(file.albums.prefix(max(0, $0))) } ?? file.albums
+
+    try context.transaction {
+      if replacingExisting {
+        let albums = try context.fetch(FetchDescriptor<Album>())
+        AlbumCatalog.stageDeletion(of: albums, in: context)
+      }
+
+      let artistIds = Array(Set(fixtures.flatMap { $0.artists.map(\.discogsId) }))
+      var artists = try ArtistCatalog(context: context, ids: artistIds)
+      var genres = try GenreCatalog(context: context)
+
+      for fixture in fixtures {
+        let album = fixture.makeModel()
+        album.artists = artists.resolve(fixture.artists)
+        album.genres = genres.resolve(fixture.genres)
+        context.insert(album)
+      }
     }
-
-    let albums =
-      limit.map { Array(file.albums.prefix(max(0, $0))) }
-      ?? file.albums
-
-    var genreCatalog = try GenreCatalog(context: context)
-
-    for fixture in albums {
-      let album = fixture.makeModel()
-      genreCatalog.link(album)
-      context.insert(album)
-    }
-
-    try context.save()
   }
 }
 
@@ -105,3 +107,4 @@ enum FixtureError: LocalizedError {
     }
   }
 }
+#endif

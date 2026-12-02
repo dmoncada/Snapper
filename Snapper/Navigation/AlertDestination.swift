@@ -32,9 +32,36 @@ extension AlertDestination {
       primary: .init(title: .toolsConfirm, action: action),
     )
   }
+
+  static func error(
+    _ error: Error,
+    action: @escaping @MainActor () -> Void = {},
+  ) -> Self {
+    Self(
+      title: .errorTitle,
+      message: .init(stringLiteral: error.localizedDescription),
+      primary: .init(title: .toolsRetry, action: action),
+      secondary: .cancel,
+    )
+  }
 }
 
 #if DEBUG
+struct PreviewError: LocalizedError {
+  var errorDescription: String? {
+    String(
+      localized:
+        .errorDescriptionSample
+    )
+  }
+}
+
+extension Error where Self == PreviewError {
+  static var preview: Self {
+    Self()
+  }
+}
+
 #Preview {
   @Previewable @State var alertItem: AlertDestination?
 
@@ -45,8 +72,14 @@ extension AlertDestination {
         title: "Album created",
       )
     }
+    .buttonStyle(.bordered)
+
+    Button("Show Error Alert") {
+      alertItem = .error(.preview)
+    }
     .buttonStyle(.borderedProminent)
   }
   .withAlertDestination($alertItem)
 }
+
 #endif

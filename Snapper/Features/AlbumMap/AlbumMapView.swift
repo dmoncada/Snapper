@@ -29,7 +29,7 @@ struct AlbumMapView: View {
                   selectedCluster = pin
                 }
               } else if let album = pin.albums.first {
-                AlbumSinglePin(title: album.title, artist: album.artist) {
+                AlbumSinglePin(title: album.title, artist: album.artist?.name) {
                   selectedAlbum = album
                 }
               }
@@ -64,8 +64,6 @@ struct AlbumMapView: View {
           }
         }
         .toolbar {
-          // ToolbarTitle(.Spatial.title)
-
           let disabled = albums.allSatisfy { $0.mapCoordinate == nil }
 
           ToolbarItem(placement: .topBarTrailing) {

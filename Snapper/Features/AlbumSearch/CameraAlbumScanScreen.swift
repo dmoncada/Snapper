@@ -51,7 +51,7 @@ struct CameraAlbumScanScreen: View {
       AlbumScanStatusView(model: model)
     }
     .sheet(item: $model.entry, onDismiss: sheetDismissed) { album in
-      AlbumCreation(album: album) {
+      AlbumCreationSheet(albumId: album.id) {
         model.markSaved()
       }
     }

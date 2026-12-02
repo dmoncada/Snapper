@@ -57,6 +57,14 @@ extension ModelContainer {
 }
 
 extension ModelContext {
+  func fetchAll<T: PersistentModel>(_ type: T.Type = T.self) -> [T] {
+    if let models = try? fetch(FetchDescriptor<T>()) {
+      return models
+    }
+
+    return []
+  }
+
   func getCount<T: PersistentModel>(for type: T.Type) -> Int {
     (try? self.fetchCount(FetchDescriptor<T>())) ?? -1
   }

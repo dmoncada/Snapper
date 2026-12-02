@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 struct AlbumSearchView: View {
@@ -15,7 +14,8 @@ struct AlbumSearchView: View {
   @Environment(AlbumSearchViewModel.self) private var vm
 
   @State private var isMounted = false
-  @State private var selectedAlbum: Album?
+  @State private var selectedAlbum: AlbumSearchCandidate?
+
   @State private var isCameraPresented = false
   @State private var isSettingsPresented = false
 
@@ -80,10 +80,9 @@ struct AlbumSearchView: View {
           )
         }
       }
-      .navigationTitle(.Search.title)
-      .navigationSubtitle(.Search.stateReady)
+      .navigationTitle(vm.title)
+      .navigationSubtitle(vm.subtitle)
       .toolbar {
-        // ToolbarTitle(.Search.title)
         ToolbarItem(placement: .topBarTrailing) {
           Button(.Settings.title, systemImage: "gearshape") {
             isSettingsPresented = true
@@ -102,7 +101,7 @@ struct AlbumSearchView: View {
           .presentationDetents([.fraction(3 / 4)])
       }
       .sheet(item: $selectedAlbum) { album in
-        AlbumCreation(album: album)
+        AlbumCreationSheet(albumId: album.id)
           .presentationDetents([.large])
       }
       .withFullBackground()
@@ -138,42 +137,34 @@ struct AlbumSearchView: View {
 
 private struct AlbumCandidateSection: View {
   let vm: AlbumSearchViewModel
-  let action: (Album) -> Void
+  let action: (AlbumSearchCandidate) -> Void
 
   var body: some View {
     VStack {
-      switch vm.state {
+      switch vm.searchState {
       case .ready:
         Text(.Search.stateReady)
           .secondary()
 
-      case .searching:
+      case .loading:
         ProgressView(.Search.stateSearching)
           .secondary()
 
-      case .detecting:
-        ProgressView(.Search.stateDetecting)
-          .secondary()
-
-      case .cancelled:
-        Text(.Search.stateCancelled)
-          .secondary()
-
       case .failed(let error):
-        ThemeContentUnavailableView.error(.searchErrorLabel, description: error.resource)
+        ThemeContentUnavailableView.error(error)
 
-      case .loaded(let albums) where albums.isEmpty:
+      case .loaded(let candidates) where candidates.isEmpty:
         ThemeContentUnavailableView.search(text: vm.searchText)
 
-      case .loaded(let albums):
+      case .loaded(let candidates):
         ScrollView {
           ThemeSection {
             Section {
-              ForEach(albums) { candidate in
+              ForEach(candidates) { candidate in
                 Button {
                   action(candidate)
                 } label: {
-                  AlbumCandidateRow(album: candidate)
+                  AlbumCandidateRow(candidate: candidate)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

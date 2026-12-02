@@ -24,10 +24,7 @@ struct AlbumHero: View {
   let url: URL?
   let height: CGFloat
 
-  init(
-    url: URL?,
-    height: CGFloat = 300,
-  ) {
+  init(url: URL?, height: CGFloat = 300) {
     self.url = url
     self.height = height
   }
@@ -60,9 +57,11 @@ struct AlbumHeaderSection: View {
             .font(Typography.albumDetail.title)
             .foregroundStyle(.themePrimary)
 
-          Text(album.artist)
-            .font(Typography.albumDetail.artist)
-            .foregroundStyle(.accent)
+          if let name = album.artist?.displayName {
+            Text(name)
+              .font(Typography.albumDetail.artist)
+              .foregroundStyle(.accent)
+          }
         }
 
         Spacer()
@@ -74,8 +73,17 @@ struct AlbumHeaderSection: View {
           .opacity(showFavorite ? 1 : 0)
       }
 
-      AlbumGenresSection(genres: album.genre)
+      AlbumGenresSection(genres: album.genres)
     }
+  }
+}
+
+extension Artist {
+  var displayName: String {
+    [name, altName]
+      .compactMap { $0 }
+      .first { $0.allSatisfy(\.isASCII) }
+      ?? name
   }
 }
 
@@ -113,8 +121,10 @@ struct AlbumDetailSection: View {
   var body: some View {
     ThemeSection {
       Section(.Detail.sectionsAboutHeader) {
-        if let label = album.label.first {
-          LabeledContent(.Detail.labelsLabel, value: label)
+        if let label = album.labels.first {
+          LabeledContent(.Detail.labelsLabel) {
+            Text(.Detail.labelsSummary(label: label, count: album.labels.count - 1))
+          }
         }
 
         if let year = album.year?.description {
@@ -127,15 +137,13 @@ struct AlbumDetailSection: View {
         }
 
         if showDate {
-          LabeledContent {
+          LabeledContent(.Detail.labelsRecognized) {
             VStack(alignment: .trailing, spacing: Spacing.xs) {
               TimelineView(.everyMinute) { _ in
                 Text(album.selectedAt, format: .relative(presentation: .numeric))
               }
               Text(album.selectedAt, format: Date.FormatStyle.abbreviated)
             }
-          } label: {
-            Text(.Detail.labelsRecognized)
           }
         }
       }
@@ -156,23 +164,20 @@ struct AlbumTrackSection: View {
 
   var body: some View {
     ThemeSection {
-      switch vm.state {
+      switch vm.tracksState {
       case .ready:
         Text("Ready to load.")
 
       case .loading:
         ProgressView()
 
-      case .cancelled:
-        Text("Loading cancelled.")
+      case .failed(let error):
+        ThemeContentUnavailableView.error(error)
 
-      case .failure(let error):
-        Text("Unable to load tracks: \(error)")
+      case .loaded(let tracks) where tracks.isEmpty:
+        Text("Unable to load tracks.")  // TODO(dmoncada): add retry button.
 
-      case .success(let tracks) where tracks.isEmpty:
-        Text("Unable to load tracks.")
-
-      case .success(let tracks):
+      case .loaded(let tracks):
         Section {
           ForEach(tracks) { track in
             AlbumTrackRow(track: track)
@@ -233,15 +238,21 @@ private struct AlbumTrackRow: View {
         ProgressView(value: player.progress)
           .progressViewStyle(.playback(isPlaying: isPlaying))
 
-        LabeledContent(track.title, value: track.duration)
+        LabeledContent(track.title) {
+          if let duration = track.duration {
+            Text(
+              Duration.milliseconds(duration),
+              format: .time(pattern: .minuteSecond),
+            )
+          } else {
+            Text(verbatim: "-")
+          }
+        }
       }
-      .foregroundStyle(
-        isPlaying ? .accent : .themePrimary,
-        isPlaying ? .accent : .themeSecondary,
-      )
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .containerValue(\.isActive, isPlaying)
     .animation(.easeInOut, value: isPlaying)
     .disabled(track.previewUrl == nil)
   }
@@ -268,10 +279,6 @@ private struct TestAlbumDetailView: View {
     Group {
       if let album = selectedAlbum {
         AlbumDetailView(album: album)
-          .id(album.persistentModelID)
-          .task(id: album.persistentModelID) {
-            await fetchInfo(for: album)
-          }
       } else {
         ProgressView()
       }
@@ -302,26 +309,11 @@ private struct TestAlbumDetailView: View {
     if albums.isEmpty { return }
     selectedIndex = (selectedIndex + 1) % albums.count
   }
-
-  private func fetchInfo(for album: Album) async {
-    guard
-      album.artistInfo.hasInfo == false,
-      let response = try? await apiClient.fetchAlbumSummary(discogsId: album.discogsId)
-    else { return }
-
-    if let artistInfo = response.artist {
-      album.artistInfo.set(artistInfo)
-    }
-    if let albumInfo = response.album {
-      album.albumInfo.set(albumInfo)
-    }
-  }
 }
 
-#Preview(traits: .withSearchContext) {
+#Preview(traits: .withSearchContext(kind: .live)) {
   NavigationStack {
     TestAlbumDetailView()
-      .environment(\.apiClient, .live)
       .environment(\.recordStoreLocator, .live)
   }
 }

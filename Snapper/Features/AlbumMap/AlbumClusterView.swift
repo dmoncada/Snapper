@@ -12,7 +12,7 @@ struct AlbumClusterView: View {
   private let groups: [AlbumDateGroup]
   private let onSelect: (Album) -> Void
 
-  private let dateCutoff: Date = .now.subtracting(1, unit: .weekOfYear)
+  private let dateCutoff: Date = .now.subtracting(.weeks(1))
 
   var body: some View {
     ScrollView {
@@ -52,7 +52,7 @@ private struct AlbumDateGroup: Identifiable {
 
 extension AlbumDateGroup {
   func formattedDate(
-    cutoff: Date = .now.subtracting(1, unit: .weekOfYear)
+    cutoff: Date = .now.subtracting(.weeks(1))
   ) -> String {
     let label: String
 

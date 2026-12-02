@@ -4,6 +4,7 @@ import SwiftData
 import SwiftUI
 
 enum SearchContextKind {
+  case live
   case slow
   case fail
   case stub(count: Int = 10)
@@ -16,21 +17,11 @@ struct SearchContextModifier: PreviewModifier {
 
   let kind: SearchContextKind
 
-  private func makeClient(_ container: ModelContainer) -> ApiClient {
-    switch kind {
-    case .fail: .fail
-    case .slow: .slow
-    case .stub(let count): .stub(container, count: count)
-    }
-  }
-
   func body(content: Content, context: ModelContainer) -> some View {
-    let client = makeClient(context)
-
     SearchPreview(
       content: content,
       context: context,
-      apiClient: client,
+      kind: kind,
     )
   }
 }
@@ -46,13 +37,22 @@ private struct SearchPreview: View {
   init(
     content: PreviewModifierContent,
     context: ModelContainer,
-    apiClient: ApiClient,
+    kind: SearchContextKind,
   ) {
     self.content = content
     self.context = context
 
-    let logger1 = PreviewLoggerFactory.makeLogger("search")
-    let logger2 = PreviewLoggerFactory.makeLogger("detail")
+    let apiClient: ApiClient
+
+    switch kind {
+    case .live: apiClient = .live
+    case .slow: apiClient = .slow
+    case .fail: apiClient = .fail
+    case .stub(let count): apiClient = .stub(context, count: count)
+    }
+
+    let logger2: Logger = .preview("search")
+    let logger1: Logger = .preview("detail")
 
     _searchViewModel = State(
       initialValue: .init(logger: logger1, apiClient: apiClient, defaultDuration: .zero)

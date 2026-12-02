@@ -8,7 +8,8 @@ final class Track: Identifiable {
 
   var title: String
   var position: String
-  var duration: String
+  /// Duration in milliseconds
+  var duration: Int?
   var previewUrl: URL?
 
   var album: Album?
@@ -17,7 +18,7 @@ final class Track: Identifiable {
     id: UUID = UUID(),
     title: String,
     position: String,
-    duration: String,
+    duration: Int?,
     previewUrl: URL?,
     album: Album?,
   ) {

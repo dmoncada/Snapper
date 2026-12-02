@@ -4,8 +4,6 @@ import SwiftUI
 struct AlbumHistoryView: View {
   @Environment(AlbumHistoryViewModel.self) private var vm
 
-  @Environment(\.navigation) private var navigation
-
   @Namespace private var namespace
 
   @State private var path = NavigationPath()
@@ -55,7 +53,7 @@ struct AlbumHistoryView: View {
         .onAppear { vm.refreshAvailableFilters() }
         .overlay {
           if let state = vm.emptyState {
-            emptyStateView(state)
+            emptyView(state)
           }
         }
         .searchable(
@@ -67,8 +65,8 @@ struct AlbumHistoryView: View {
         //     AlbumSearchSuggestions()
         //   }
         // }
-        .navigationTitle(.History.title)
-        .navigationSubtitle(vm.resolvedSubtitle)
+        .navigationTitle(vm.title)
+        .navigationSubtitle(vm.subtitle)
         .toolbar {
           albumHistoryToolbar {
             let count = vm.selectedIds.count
@@ -101,16 +99,14 @@ struct AlbumHistoryView: View {
 
 extension AlbumHistoryView {
   @ViewBuilder
-  private func emptyStateView(_ state: AlbumHistoryViewModel.EmptyState) -> some View {
+  private func emptyView(_ state: AlbumHistoryViewModel.EmptyState) -> some View {
     switch state {
     case .noAlbums:
       ThemeContentUnavailableView.empty(
         .History.stateEmptyAlbumsTitle,
         description: .History.stateEmptyAlbumsDescription,
       ) {
-        if let navigation {
-          EmptyStateButton(navigation: navigation)
-        }
+        EmptyStateButton()
       }
 
     case .noFilterResults:
@@ -122,6 +118,23 @@ extension AlbumHistoryView {
     case .noSearchResults:
       ThemeContentUnavailableView.search(text: vm.searchText)
     }
+  }
+}
+
+private struct EmptyStateButton: View {
+  @Environment(\.navigation) private var navigation
+
+  var body: some View {
+    Button(
+      .History.stateEmptyButtonLabel,
+      systemImage: "magnifyingglass",
+    ) {
+      if let navigation {
+        navigation.screen = .search
+      }
+    }
+    .controlSize(.large)
+    .imageScale(.small)
   }
 }
 
@@ -201,19 +214,6 @@ extension AlbumHistoryView {
         }
       }
     }
-  }
-}
-
-private struct EmptyStateButton: View {
-  var navigation: AppNavigation
-
-  var body: some View {
-    Button(.History.stateEmptyButtonLabel, systemImage: "magnifyingglass") {
-      navigation.screen = .search
-    }
-    .labelStyle(.badge(appearance: .highlighted))
-    .controlSize(.large)
-    .imageScale(.small)
   }
 }
 

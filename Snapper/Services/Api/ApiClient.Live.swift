@@ -73,7 +73,7 @@ nonisolated struct AlamofireApiClient: ApiClient {
     term: String? = nil,
     barcode: String? = nil,
     limit: Int = 10,
-  ) async throws -> [AlbumDto] {
+  ) async throws -> [AlbumSearchResultDto] {
     assert(term != nil || barcode != nil, "Term and barcode cannot both be nil.")
 
     var parameters = ["limit": String(limit)]
@@ -83,7 +83,7 @@ nonisolated struct AlamofireApiClient: ApiClient {
 
     let albums =
       try await session.request(
-        baseUrl.appending(path: "albums"),
+        baseUrl.appending(path: "search"),
         parameters: parameters,
         encoder: URLEncodedFormParameterEncoder.default,
         headers: [
@@ -92,40 +92,47 @@ nonisolated struct AlamofireApiClient: ApiClient {
         ],
       )
       .validate(statusCode: 200 ..< 300)
-      .serializingDecodable([AlbumDto].self, decoder: decoder)
+      .serializingDecodable([AlbumSearchResultDto].self, decoder: decoder)
       .value
 
     return albums
   }
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String? = nil,
-  ) async throws -> TracklistResponseDto {
-    var parameters: [String: String] = [:]
-    if let barcode { parameters["barcode"] = barcode }
-
-    return
-      try await session.request(
-        baseUrl.appending(path: "albums/\(discogsId)/tracks"),
-        parameters: parameters,
-        encoder: URLEncodedFormParameterEncoder.default,
-        headers: [.accept("application/json")],
-      )
-      .validate(statusCode: 200 ..< 300)
-      .serializingDecodable(TracklistResponseDto.self, decoder: decoder)
-      .value
-  }
-
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto {
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto {
     try await session.request(
-      baseUrl.appending(path: "albums/\(discogsId)/wiki"),
+      baseUrl.appending(path: "albums/\(id)"),
       headers: [.accept("application/json")],
     )
     .validate(statusCode: 200 ..< 300)
-    .serializingDecodable(AlbumSummaryResponseDto.self, decoder: decoder)
+    .serializingDecodable(AlbumDetailResponseDto.self, decoder: decoder)
+    .value
+  }
+
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto {
+    try await session.request(
+      baseUrl.appending(path: "albums/\(id)/tracks"),
+      headers: [.accept("application/json")],
+    )
+    .validate(statusCode: 200 ..< 300)
+    .serializingDecodable(AlbumTracksResponseDto.self, decoder: decoder)
+    .value
+  }
+
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto {
+    try await fetchWikipediaSummary(path: "albums/\(id)/wiki")
+  }
+
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto {
+    try await fetchWikipediaSummary(path: "artists/\(id)/wiki")
+  }
+
+  private func fetchWikipediaSummary(path: String) async throws -> WikipediaResponseDto {
+    try await session.request(
+      baseUrl.appending(path: path),
+      headers: [.accept("application/json")],
+    )
+    .validate(statusCode: 200 ..< 300)
+    .serializingDecodable(WikipediaResponseDto.self, decoder: decoder)
     .value
   }
 
@@ -151,13 +158,19 @@ nonisolated struct AlamofireApiClient: ApiClient {
     configuration.timeoutIntervalForResource = timeout * 2
     configuration.waitsForConnectivity = true
 
-    return Session(configuration: configuration, interceptor: interceptor)
+    return Session(
+      configuration: configuration,
+      interceptor: interceptor,
+    )
   }
 }
 
 extension ApiClient where Self == AlamofireApiClient {
   static var live: Self { Self() }
-  static func live(_ baseUrl: URL) -> Self { Self(baseUrl: baseUrl) }
+
+  static func live(_ baseUrl: URL) -> Self {
+    Self(baseUrl: baseUrl)
+  }
 }
 
 #if DEBUG
@@ -172,13 +185,18 @@ import Playgrounds
     limit: 10,
   )
 }
-
-#Playground("Resolve tracks API") {
+#Playground("Fetch detail API") {
   let client: ApiClient = .live
 
-  _ = try await client.resolveTracks(
-    discogsId: 28_581_574,
-    barcode: "6 02458 12256 5",
+  _ = try await client.fetchAlbum(
+    id: 13_691_819
+  )
+}
+#Playground("Fetch tracks API") {
+  let client: ApiClient = .live
+
+  _ = try await client.fetchAlbumTracks(
+    id: 13_691_819
   )
 }
 #endif

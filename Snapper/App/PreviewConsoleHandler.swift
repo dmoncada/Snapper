@@ -1,8 +1,8 @@
 #if DEBUG
 import Logging
 
-enum PreviewLoggerFactory {
-  static func makeLogger(_ feature: String) -> Logger {
+extension Logger {
+  static func preview(_ feature: String) -> Logger {
     Logger(label: "Snapper.preview.\(feature)") { label in
       PreviewConsoleHandler(label: label)
     }

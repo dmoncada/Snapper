@@ -5,6 +5,10 @@ enum AppScreen: Codable, Hashable, Identifiable, CaseIterable {
   case history
   case spatial
 
+  #if DEBUG
+  case debug
+  #endif
+
   var id: AppScreen { self }
 }
 
@@ -20,6 +24,11 @@ extension AppScreen {
 
     case .spatial:
       Label(.Spatial.title, systemImage: "map")
+
+    #if DEBUG
+    case .debug:
+      Label("Debug", systemImage: "ladybug.slash.fill")
+    #endif
     }
   }
 
@@ -34,6 +43,11 @@ extension AppScreen {
 
     case .spatial:
       AlbumMapView()
+
+    #if DEBUG
+    case .debug:
+      SampleDataExportView()
+    #endif
     }
   }
 }

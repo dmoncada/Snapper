@@ -62,13 +62,10 @@ struct AlbumLocationSection: View {
   }
 }
 
+struct RecordStoreError: LocalizedError {}
+
 private struct NearbyRecordStoresView: View {
-  private enum State {
-    case ready
-    case loading
-    case loaded([RecordStoreCandidate])
-    case failed(Error)
-  }
+  typealias State = LoadingState<[RecordStoreCandidate], RecordStoreError>
 
   @Environment(\.recordStoreLocator) private var locator
 
@@ -151,12 +148,14 @@ private struct NearbyRecordStoresView: View {
       )
       state = .loaded(stores)
     } catch {
-      state = .failed(error)
+      state = .failed(.init())
     }
   }
 }
 
 #if DEBUG
+import Logging
+
 #Preview("Fail") {
   let location: LocationStub = .newYork
 
@@ -166,7 +165,7 @@ private struct NearbyRecordStoresView: View {
 }
 
 #Preview("Live") {
-  let logger = PreviewLoggerFactory.makeLogger("playground")
+  let logger: Logger = .preview("playground")
   let location: LocationStub = .newYork
 
   AlbumLocationSection(location: location.location)

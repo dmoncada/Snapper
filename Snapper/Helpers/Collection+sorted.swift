@@ -9,6 +9,7 @@ extension Collection {
     map { element in
       var lookup = element[keyPath: resource]
       lookup.locale = locale
+
       return (
         element: element,
         label: String(localized: lookup),

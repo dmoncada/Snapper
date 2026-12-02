@@ -3,46 +3,61 @@ import SwiftData
 
 @MainActor
 struct GenreCatalog {
-  private let context: ModelContext
-  private var genresByName: [String: Genre]
+  private var genresByName: [String: Genre] = [:]
 
   init(context: ModelContext) throws {
-    self.context = context
-    genresByName = [:]
-
-    for genre in try context.fetch(FetchDescriptor<Genre>()) {
-      genresByName[genre.name.lowercased()] = genre
+    for genre in try context.fetch(FetchDescriptor<Genre>()) where genre.isDeleted == false {
+      let key = Self.trimmedName(genre.name).lowercased()
+      genresByName[key] = genre
     }
   }
 
-  mutating func link(_ album: Album) {
-    let names = album.genre.map(\.name)
-    var resolved: [Genre] = []
-    var seen: Set<String> = []
+  static func resolve(
+    for names: [String],
+    in context: ModelContext,
+  ) throws -> [Genre] {
+    let names =
+      names
+      .map(Self.trimmedName)
+      .filter { $0.isEmpty == false }
 
-    for rawName in names {
-      let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-      if name.isEmpty {
-        continue
-      }
-
-      let key = name.lowercased()
-      guard seen.insert(key).inserted else {
-        continue
-      }
-
-      if let genre = genresByName[key] {
-        resolved.append(genre)
-      } else {
-        let genre = Genre(name: name)
-
-        context.insert(genre)
-
-        genresByName[key] = genre
-        resolved.append(genre)
-      }
+    guard names.isEmpty == false else {
+      return []
     }
 
-    album.genre = resolved
+    var catalog = try Self(context: context)
+
+    return catalog.resolveTrimmedNames(names)
+  }
+
+  #if DEBUG
+  mutating func resolve(_ names: [String]) -> [Genre] {
+    resolveTrimmedNames(
+      names
+        .map(Self.trimmedName)
+        .filter { $0.isEmpty == false }
+    )
+  }
+  #endif
+
+  private mutating func resolveTrimmedNames(_ names: [String]) -> [Genre] {
+    var seen: Set<String> = []
+
+    return names.compactMap { name in
+      let key = name.lowercased()
+      guard seen.insert(key).inserted else {
+        return nil
+      }
+      if let genre = genresByName[key] {
+        return genre
+      }
+      let genre = Genre(name: name)
+      genresByName[key] = genre
+      return genre
+    }
+  }
+
+  private static func trimmedName(_ name: String) -> String {
+    name.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 }

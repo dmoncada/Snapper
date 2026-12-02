@@ -19,10 +19,12 @@ struct AlbumClusterRow: View {
             .foregroundStyle(.themePrimary)
             .lineLimit(1)
 
-          Text(album.artist)
-            .font(Typography.albumRow.artist)
-            .foregroundStyle(.accent)
-            .lineLimit(1)
+          if let name = album.artist?.name {
+            Text(name)
+              .font(Typography.albumRow.artist)
+              .foregroundStyle(.accent)
+              .lineLimit(1)
+          }
         }
 
         HStack(spacing: Spacing.xs) {

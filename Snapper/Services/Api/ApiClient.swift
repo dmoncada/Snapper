@@ -8,44 +8,47 @@ protocol ApiClient {
     term: String?,
     barcode: String?,
     limit: Int,
-  ) async throws -> [AlbumDto]
+  ) async throws -> [AlbumSearchResultDto]
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String?,
-  ) async throws -> TracklistResponseDto
-
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto
 }
 
 struct NullApiClient: ApiClient {
+  private let error = URLError(.resourceUnavailable)
+
   func health() async throws {}
 
   func searchAlbums(
     term: String?,
     barcode: String?,
     limit: Int,
-  ) async throws -> [AlbumDto] {
+  ) async throws -> [AlbumSearchResultDto] {
     []
   }
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String?,
-  ) async throws -> TracklistResponseDto {
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto {
+    throw error
+  }
+
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto {
     .empty
   }
 
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto {
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto {
+    .empty
+  }
+
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto {
     .empty
   }
 }
 
 struct SlowApiClient: ApiClient {
+  private let error = URLError(.resourceUnavailable)
+
   func health() async throws {
     await sleepIndefinitely()
   }
@@ -54,22 +57,27 @@ struct SlowApiClient: ApiClient {
     term: String?,
     barcode: String?,
     limit: Int,
-  ) async throws -> [AlbumDto] {
+  ) async throws -> [AlbumSearchResultDto] {
     await sleepIndefinitely()
     return []
   }
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String?,
-  ) async throws -> TracklistResponseDto {
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto {
+    await sleepIndefinitely()
+    throw error
+  }
+
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto {
     await sleepIndefinitely()
     return .empty
   }
 
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto {
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto {
+    await sleepIndefinitely()
+    return .empty
+  }
+
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto {
     await sleepIndefinitely()
     return .empty
   }
@@ -80,7 +88,7 @@ struct SlowApiClient: ApiClient {
 }
 
 struct FailApiClient: ApiClient {
-  var error: Error { URLError(.notConnectedToInternet) }
+  private let error = URLError(.resourceUnavailable)
 
   func health() async throws {
     throw error
@@ -90,20 +98,23 @@ struct FailApiClient: ApiClient {
     term: String?,
     barcode: String?,
     limit: Int,
-  ) async throws -> [AlbumDto] {
+  ) async throws -> [AlbumSearchResultDto] {
     throw error
   }
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String?,
-  ) async throws -> TracklistResponseDto {
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto {
     throw error
   }
 
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto {
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto {
+    throw error
+  }
+
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto {
+    throw error
+  }
+
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto {
     throw error
   }
 }
@@ -130,40 +141,56 @@ struct StubApiClient: ApiClient {
     term: String?,
     barcode: String?,
     limit: Int,
-  ) async throws -> [AlbumDto] {
-    albums.prefix(min(limit, count)).map(AlbumDto.fromModel)
+  ) async throws -> [AlbumSearchResultDto] {
+    throw URLError(.resourceUnavailable)
   }
 
-  func resolveTracks(
-    discogsId: Int,
-    barcode: String?,
-  ) async throws -> TracklistResponseDto {
-    let album = albums.first(where: { $0.discogsId == discogsId })
-    let tracks = album?.tracks.map(TrackDto.fromModel) ?? []
+  func fetchAlbum(id: Int) async throws -> AlbumDetailResponseDto {
+    guard let album = albums.first(where: { $0.discogsId == id }) else {
+      throw URLError(.resourceUnavailable)
+    }
 
-    return TracklistResponseDto(
-      albumUrl: nil,
+    return AlbumDetailResponseDto.fromModel(album)
+  }
+
+  func fetchAlbumTracks(id: Int) async throws -> AlbumTracksResponseDto {
+    guard let album = albums.first(where: { $0.discogsId == id }) else {
+      throw URLError(.resourceUnavailable)
+    }
+
+    let tracks = album.tracks.map { AlbumTrackDto.fromModel($0) }
+
+    return .init(
+      albumUrl: album.musicUrl,
       tracks: tracks,
     )
   }
 
-  func fetchAlbumSummary(
-    discogsId: Int
-  ) async throws -> AlbumSummaryResponseDto {
+  func fetchAlbumSummary(id: Int) async throws -> WikipediaResponseDto {
+    .empty
+  }
+
+  func fetchArtistSummary(id: Int) async throws -> WikipediaResponseDto {
     .empty
   }
 }
 
 extension ApiClient where Self == NullApiClient {
-  static var null: Self { Self() }
+  static var null: Self {
+    Self()
+  }
 }
 
 extension ApiClient where Self == SlowApiClient {
-  static var slow: Self { Self() }
+  static var slow: Self {
+    Self()
+  }
 }
 
 extension ApiClient where Self == FailApiClient {
-  static var fail: Self { Self() }
+  static var fail: Self {
+    Self()
+  }
 }
 
 extension ApiClient where Self == StubApiClient {

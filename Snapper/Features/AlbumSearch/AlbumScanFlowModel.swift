@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class AlbumScanFlowModel {
-  var entry: Album?
+  var entry: AlbumSearchCandidate?
 
   private(set) var scanGeneration = 0
   private(set) var lookupGeneration = 0
@@ -54,8 +54,6 @@ final class AlbumScanFlowModel {
         response = response.preferredCountryFirst(countryCode)
       }
 
-      let candidates = response.map { Album(dto: $0) }
-
       guard
         !isClosed,
         generation == lookupGeneration
@@ -63,12 +61,12 @@ final class AlbumScanFlowModel {
 
       isSearching = false
 
-      guard let first = candidates.first else {
+      guard let first = response.first else {
         message = "No albums found for this barcode."
         return
       }
 
-      entry = first
+      entry = AlbumSearchCandidate(response: first, barcode: barcode)
     } catch {
       guard
         !Task.isCancelled,

@@ -1,4 +1,5 @@
 import Logging
+import SwiftData
 import SwiftUI
 
 @MainActor
@@ -9,18 +10,19 @@ final class AlbumSearchViewModel {
     case barcode(String)
   }
 
-  enum State: Equatable {
-    case ready
-    case searching
-    case detecting
-    case cancelled
-    case loaded([Album])
-    case failed(AlbumSearchError)
-  }
-
   var searchText = ""
 
-  private(set) var state: State = .ready
+  private(set) var searchState:
+    LoadingState<
+      [AlbumSearchCandidate],
+      AlbumSearchError
+    > = .ready
+
+  private(set) var fetchState:
+    LoadingState<
+      Album,
+      AlbumFetchError
+    > = .ready
 
   private let logger: Logger
   private let apiClient: any ApiClient
@@ -39,6 +41,14 @@ final class AlbumSearchViewModel {
     self.defaultDuration = defaultDuration
   }
 
+  var title: LocalizedStringResource {
+    .Search.title
+  }
+
+  var subtitle: LocalizedStringResource {
+    .Search.stateReady
+  }
+
   func search(
     by kind: SearchKind,
     debounce duration: Duration? = nil,
@@ -54,11 +64,11 @@ final class AlbumSearchViewModel {
     }
 
     if term.isNilOrEmpty && barcode.isNilOrEmpty {
-      state = .ready
+      searchState = .ready
       return
     }
 
-    state = .searching
+    searchState = .loading
 
     do {
       try await Task.sleep(for: duration ?? defaultDuration)
@@ -71,20 +81,20 @@ final class AlbumSearchViewModel {
         candidates = candidates.preferredCountryFirst(countryCode)
       }
 
-      for genre in Set(candidates.flatMap(\.genre)) where AlbumGenre(rawValue: genre) == nil {
+      for genre in Set(candidates.flatMap(\.genres)) where AlbumGenre(rawValue: genre) == nil {
         logger.warning("Unknown genre: \(genre)")
       }
 
-      let results = candidates.map { Album(dto: $0) }
+      let results = candidates.map { AlbumSearchCandidate(response: $0, barcode: barcode) }
 
       logger.info("Found: \(results.count) albums for: '\(term ?? barcode ?? "nil")'")
 
-      state = .loaded(results)
+      searchState = .loaded(results)
     } catch is CancellationError {
       // No-op.
     } catch {
-      logger.error("Search error: \(error.localizedDescription)")
-      state = .failed(.generic)
+      logger.error("Search error: \(error.localizedDescription)", error: error)
+      searchState = .failed(.generic)
     }
   }
 
@@ -93,14 +103,14 @@ final class AlbumSearchViewModel {
     limit: Int = 10,
     locale: Locale = .current,
   ) async {
-    state = .detecting
+    searchState = .loading
 
     do {
       let result = try await recognizer.recognize(in: data)
       try Task.checkCancellation()
 
       guard let barcode = result.barcode else {
-        state = .failed(.detection)
+        searchState = .failed(.detection)
         return
       }
 
@@ -108,14 +118,35 @@ final class AlbumSearchViewModel {
     } catch is CancellationError {
       // No-op.
     } catch {
-      logger.error("Detection error: \(error.localizedDescription)")
-      state = .failed(.generic)
+      logger.error("Detection error: \(error.localizedDescription)", error: error)
+      searchState = .failed(.generic)
+    }
+  }
+
+  func fetchAlbum(id: Int, context: ModelContext) async {
+    fetchState = .loading
+
+    do {
+      let response = try await apiClient.fetchAlbum(id: id)
+      try Task.checkCancellation()
+
+      let album = Album(dto: response)
+
+      album.artists = try ArtistCatalog.resolve(for: response.artists, in: context)
+      album.genres = try GenreCatalog.resolve(for: response.genres, in: context)
+
+      fetchState = .loaded(album)
+    } catch is CancellationError {
+      // No-op.
+    } catch {
+      logger.error("Fetch error: \(error.localizedDescription)", error: error)
+      fetchState = .failed(.generic)
     }
   }
 }
 
-extension Array where Element == AlbumDto {
-  func preferredCountryFirst(_ countryCode: String) -> [AlbumDto] {
+extension Array where Element == AlbumSearchResultDto {
+  func preferredCountryFirst(_ countryCode: String) -> [AlbumSearchResultDto] {
     let code = countryCode.uppercased()
     let local = filter { $0.countryInfo?.alpha2.uppercased() == code }
     let other = filter { $0.countryInfo?.alpha2.uppercased() != code }
@@ -123,14 +154,29 @@ extension Array where Element == AlbumDto {
   }
 }
 
-enum AlbumSearchError: Error {
+enum AlbumSearchError: LocalizedError {
   case generic
   case detection
 
-  var resource: LocalizedStringResource {
+  var errorDescription: String? {
+    String(localized: resource)
+  }
+
+  private var resource: LocalizedStringResource {
     switch self {
     case .generic: .Search.stateFailedGeneric
     case .detection: .Search.stateFailedDetection
+    }
+  }
+}
+
+enum AlbumFetchError: LocalizedError {
+  case generic
+
+  var errorDescription: String? {
+    switch self {
+    case .generic:
+      String(localized: .Search.stateFailedGeneric)
     }
   }
 }

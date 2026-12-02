@@ -54,9 +54,11 @@ struct AlbumSelectableCard: View {
             .font(Typography.albumRow.title)
             .foregroundStyle(.themePrimary)
 
-          Text(album.artist)
-            .font(Typography.albumRow.artist)
-            .foregroundStyle(.accent)
+          if let name = album.artist?.name {
+            Text(name)
+              .font(Typography.albumRow.artist)
+              .foregroundStyle(.accent)
+          }
         }
         .lineLimit(1)
       }

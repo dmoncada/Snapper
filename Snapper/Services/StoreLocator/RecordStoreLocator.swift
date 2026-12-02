@@ -239,7 +239,7 @@ extension RecordStoreLocating where Self == MapKitRecordStoreLocator {
 import Playgrounds
 
 #Playground("Search albums API") {
-  let logger = PreviewLoggerFactory.makeLogger("playground")
+  let logger: Logger = .preview("playground")
   let locator: RecordStoreLocating = .live(logger)
   let location: LocationStub = .newYork
 
