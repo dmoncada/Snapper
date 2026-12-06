@@ -6,6 +6,7 @@ import SwiftUI
 enum HistoryContextKind {
   case empty
   case `default`
+  case limit(Int)
   case resetDates(to: Date = .now)
 }
 
@@ -36,8 +37,13 @@ private struct HistoryPreview: View {
       switch kind {
       case .empty:
         container = try SampleDataStore.makeEmpty()
+
       case .default:
         container = try SampleDataStore.makeContainer()
+
+      case .limit(let count):
+        container = try SampleDataStore.makeContainer(limit: count)
+
       case .resetDates(let date):
         container = try SampleDataStore.makeContainer()
         try Self.resetDates(to: date, in: container.mainContext)
@@ -71,11 +77,11 @@ private struct HistoryPreview: View {
   }
 
   private static func resetDates(to date: Date, in context: ModelContext) throws {
-    for album in try context.fetch(FetchDescriptor<Album>()) {
-      album.selectedAt = date
+    try context.transaction {
+      for snap in context.fetchAll(Snap.self) {
+        snap.capturedAt = date
+      }
     }
-
-    try context.save()
   }
 }
 

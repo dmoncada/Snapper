@@ -5,6 +5,7 @@ enum SnapperStore {
 
   static func makeContainer() throws -> ModelContainer {
     let configuration = ModelConfiguration(
+      "Snaps",
       schema: schema,
       groupContainer: .identifier(Constants.appGroup),
     )

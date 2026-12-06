@@ -1,4 +1,50 @@
 import Foundation
+import SwiftData
+
+struct SnapFixture: Codable {
+  var id: UUID
+
+  var album: AlbumFixture
+
+  var capturedAt: Date
+  var isFavorite: Bool
+
+  var latitude: Double?
+  var longitude: Double?
+  var storePlaceId: String?
+  var locationAccuracy: Double?
+
+  init(_ snap: Snap) {
+    id = snap.id
+
+    album = .init(album: snap.album)
+
+    capturedAt = snap.capturedAt
+    isFavorite = snap.isFavorite
+
+    latitude = snap.latitude
+    longitude = snap.longitude
+    storePlaceId = snap.storePlaceId
+    locationAccuracy = snap.locationAccuracy
+  }
+
+  func makeModel(context: ModelContext) throws -> Snap {
+    // TODO(dmoncada): need to resolve albums, not recreate.
+    let album = try album.makeModel(context: context)
+
+    let snap = Snap(id: id, album: album)
+
+    snap.capturedAt = capturedAt
+    snap.isFavorite = isFavorite
+
+    snap.latitude = latitude
+    snap.longitude = longitude
+    snap.storePlaceId = storePlaceId
+    snap.locationAccuracy = locationAccuracy
+
+    return snap
+  }
+}
 
 struct AlbumFixture: Codable {
   var id: UUID
@@ -21,19 +67,12 @@ struct AlbumFixture: Codable {
   var genres: [String]
   var barcodes: [String]
 
-  var selectedAt: Date
-  var latitude: Double?
-  var longitude: Double?
-  var isFavorite: Bool
-
   var tracks: [TrackFixture]
 
   init(album: Album) {
     id = album.id
     discogsId = album.discogsId
-
     title = album.title
-    artists = album.artists.map(ArtistFixture.init)
 
     musicUrl = album.musicUrl
     discogsUrl = album.discogsUrl
@@ -46,44 +85,40 @@ struct AlbumFixture: Codable {
 
     formats = album.formats.unique()
     labels = album.labels.unique()
-    genres = album.genres.map(\.name).unique()
     barcodes = album.barcodes.unique()
 
-    selectedAt = album.selectedAt
-    latitude = album.latitude
-    longitude = album.longitude
-    isFavorite = album.isFavorite
-
+    artists = album.artists.map(ArtistFixture.init)
+    genres = album.genres.map(\.name).unique()
     tracks = album.tracks.map(TrackFixture.init)
   }
 
-  func makeModel() -> Album {
+  func makeModel(context: ModelContext) throws -> Album {
     let album = Album(
       id: id,
       discogsId: discogsId,
       title: title,
+
       discogsUrl: discogsUrl,
       thumbnailUrl: thumbnailUrl,
       coverImageUrl: coverImageUrl,
+
       countryName: countryName,
       countryCode: countryCode,
       year: year,
+
       formats: formats,
       labels: labels,
-      // genres: genres,
       barcodes: barcodes,
-      selectedAt: selectedAt,
     )
 
-    album.musicUrl = musicUrl
-    album.latitude = latitude
-    album.longitude = longitude
-    album.isFavorite = isFavorite
+    let artists = try ArtistCatalog.resolve(for: artists, in: context)
+    let genres = try GenreCatalog.resolve(for: genres, in: context)
+    let tracks = tracks.map { $0.makeModel(album: album) }
 
-    for fixture in tracks {
-      let track = fixture.makeModel(album: album)
-      album.tracks.append(track)
-    }
+    album.artists.append(contentsOf: artists)
+    album.genres.append(contentsOf: genres)
+    album.tracks.append(contentsOf: tracks)
+    album.musicUrl = musicUrl
 
     return album
   }

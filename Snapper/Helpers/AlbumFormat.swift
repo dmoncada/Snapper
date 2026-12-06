@@ -9,8 +9,10 @@ enum AlbumFormat: String, CaseIterable {
     switch self {
     case .cd:
       .formatsCd
+
     case .vinyl:
       .formatsVinyl
+
     case .cassette:
       .formatsCassette
     }

@@ -15,6 +15,12 @@
         }
       }
     },
+    "About" : {
+
+    },
+    "Activity" : {
+
+    },
     "Albums need a captured location to appear on the map." : {
 
     },
@@ -67,6 +73,15 @@
         }
       }
     },
+    "Appearance" : {
+
+    },
+    "Associate with the closest record store" : {
+
+    },
+    "Auto link to nearby store" : {
+
+    },
     "Camera error: %@" : {
 
     },
@@ -106,6 +121,9 @@
           }
         }
       }
+    },
+    "Feedback" : {
+
     },
     "filters.all" : {
       "comment" : "History filter showing all albums.",
@@ -580,7 +598,10 @@
         }
       }
     },
-    "Grant permission to access the device location in Settings, to allow capturing the approximate location when adding an album." : {
+    "Help" : {
+
+    },
+    "Language and Permissions" : {
 
     },
     "Latest" : {
@@ -603,13 +624,13 @@
         }
       }
     },
-    "Location" : {
-
-    },
     "Looking up album..." : {
 
     },
     "Made for the ❤️ of 🎵 in 🇲🇽" : {
+
+    },
+    "Musicsnap for iOS v1.0 (ds2f01bc)" : {
 
     },
     "No album locations" : {
@@ -634,6 +655,9 @@
 
     },
     "Point at a barcode or snap a photo" : {
+
+    },
+    "Privacy Policy" : {
 
     },
     "Re-center" : {
@@ -707,10 +731,10 @@
         }
       }
     },
-    "Show album details directly after scanning a barcode. You can review other results before adding." : {
+    "Show All" : {
 
     },
-    "Show All" : {
+    "Show details right after scanning barcode" : {
 
     },
     "spatial.cluster.sheet.title" : {
@@ -723,6 +747,9 @@
           }
         }
       }
+    },
+    "Terms of Service" : {
+
     },
     "tools.cancel" : {
       "extractionState" : "manual",

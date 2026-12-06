@@ -5,7 +5,7 @@ extension View {
     UIApplication.shared.resignCurrentResponder()
   }
 
-  func dismissKeyboardOnTap() -> some View {
+  func withDismissKeyboard() -> some View {
     modifier(DismissKeyboardModifier())
   }
 }

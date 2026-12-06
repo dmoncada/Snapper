@@ -17,7 +17,7 @@ final class AlbumHistoryViewModel {
   var sort = SortModel()
 
   var isSelecting = false
-  var selectedIds: Set<Album.ID> = []
+  var selectedIds: Set<Snap.ID> = []
 
   private(set) var availableFilters: [AlbumHistoryFilter] = [
     .all,
@@ -38,12 +38,12 @@ final class AlbumHistoryViewModel {
   }
 
   func refreshAvailableFilters() {
-    let albums: [Album] = context.fetchAll()
-    let genres = Set(albums.flatMap(\.genres).map(\.name))
+    let snaps: [Snap] = context.fetchAll()
+    let genres = Set(snaps.flatMap(\.album.genres).map(\.name))
 
     for genre in genres where AlbumGenre(rawValue: genre) == nil {
       if unknownGenres.insert(genre).inserted {
-        logger.warning("Unmapped album genre: \(genre)")
+        logger.warning("Unknown genre: \(genre)")
       }
     }
 
@@ -110,20 +110,19 @@ final class AlbumHistoryViewModel {
     return .History.subtitle(count: albumCount)
   }
 
-  var descriptor: FetchDescriptor<Album> {
-    let criterion = sort.criterion
-    let order = sort.getOrder(for: criterion)
-
+  var descriptor: FetchDescriptor<Snap> {
     let favoritesOnly = selectedFilters.contains(.favorites)
 
-    let isFavorite = #Predicate<Album> { album in
-      favoritesOnly == false || album.isFavorite
+    let isFavorite = #Predicate<Snap> { snap in
+      favoritesOnly == false || snap.isFavorite
     }
 
-    let isMatch = #Predicate<Album> { album in
+    let isMatch = #Predicate<Snap> { snap in
       searchText.isEmpty
-        || (album.artists.first?.name.localizedStandardContains(searchText) ?? false)
-        || album.title.localizedStandardContains(searchText)
+        || snap.album.title.localizedStandardContains(searchText)
+        || snap.album.artists.contains(where: { artist in
+          artist.name.localizedStandardContains(searchText)
+        })
     }
 
     let selectedGenreNames = selectedFilters.compactMap { filter in
@@ -131,43 +130,45 @@ final class AlbumHistoryViewModel {
       return nil
     }
 
-    let isGenre: Predicate<Album>
+    let isGenre: Predicate<Snap>
     if selectedGenreNames.isEmpty {
       isGenre = #Predicate { _ in true }
     } else {
-      isGenre = #Predicate { album in
-        album.genres.contains { genre in
+      isGenre = #Predicate { snap in
+        snap.album.genres.contains { genre in
           selectedGenreNames.contains(genre.name)
         }
       }
     }
 
-    var descriptor = FetchDescriptor<Album>(
-      predicate: #Predicate { album in
-        isFavorite.evaluate(album)
-          && isMatch.evaluate(album)
-          && isGenre.evaluate(album)
+    var descriptor = FetchDescriptor<Snap>(
+      predicate: #Predicate { snap in
+        isFavorite.evaluate(snap)
+          && isMatch.evaluate(snap)
+          && isGenre.evaluate(snap)
       }
     )
 
-    let sortDescriptor: SortDescriptor<Album>
+    let criterion = sort.criterion
+    let order = sort.getOrder(for: criterion)
+    let sortDescriptor: SortDescriptor<Snap>
 
     switch criterion {
     case .dateFound:
       sortDescriptor = SortDescriptor(
-        \.selectedAt,
+        \.capturedAt,
         order: order == .newestFirst ? .reverse : .forward,
       )
 
     case .albumTitle:
       sortDescriptor = SortDescriptor(
-        \.title,
+        \.album.title,
         order: order == .ascending ? .forward : .reverse,
       )
 
     case .artistName:
       sortDescriptor = SortDescriptor(
-        \.artists.first?.name,
+        \.album.artists.first?.name,
         order: order == .ascending ? .forward : .reverse,
       )
     }
@@ -178,7 +179,7 @@ final class AlbumHistoryViewModel {
   }
 
   var albumCount: Int {
-    context.getCount(for: Album.self)
+    context.getCount(for: Snap.self)
   }
 
   var filteredCount: Int {
@@ -206,7 +207,7 @@ final class AlbumHistoryViewModel {
     )
   }
 
-  var filteredIds: Set<Album.ID> {
+  var filteredIds: Set<Snap.ID> {
     let albums = (try? context.fetch(descriptor)) ?? []
 
     return Set(albums.map(\.id))
@@ -220,11 +221,11 @@ final class AlbumHistoryViewModel {
     return ids.isEmpty == false && ids.isSubset(of: selectedIds)
   }
 
-  func selectAll(_ ids: Set<Album.ID>) {
+  func selectAll(_ ids: Set<Snap.ID>) {
     selectedIds.formUnion(ids)
   }
 
-  func deselectAll(_ ids: Set<Album.ID>) {
+  func deselectAll(_ ids: Set<Snap.ID>) {
     selectedIds.subtract(ids)
   }
 
@@ -233,30 +234,23 @@ final class AlbumHistoryViewModel {
     isSelecting = false
   }
 
-  func delete(_ album: Album) {
-    try? AlbumCatalog.delete([album], in: context)  // TODO: rollback on fail.
-
-    refreshAvailableFilters()
-    saveAndReloadWidget()
+  func delete(_ snap: Snap) {
+    performDelete([snap])
   }
 
-  func batchDelete(ids: Set<Album.ID>) {
-    let history: [Album] = context.fetchAll()
-    let albums = history.filter { ids.contains($0.id) }
-
-    try? AlbumCatalog.delete(albums, in: context)  // TODO: rollback on fail.
-
-    refreshAvailableFilters()
-    saveAndReloadWidget()
+  func batchDelete(ids: Set<Snap.ID>) {
+    let history: [Snap] = context.fetchAll()
+    performDelete(history.filter { ids.contains($0.id) })
     clearSelection()
   }
 
-  private func saveAndReloadWidget() {
+  private func performDelete(_ snaps: [Snap]) {
     do {
-      try context.save()
-      WidgetCenter.shared.reloadTimelines(ofKind: "SnapperWidget")
+      try SnapCatalog.cascadingDelete(snaps, in: context)
+      WidgetCenter.shared.reloadAllTimelines()
+      refreshAvailableFilters()
     } catch {
-      logger.error("History save failed.", error: error)
+      logger.error("History save failed: \(error.localizedDescription).", error: error)
     }
   }
 }

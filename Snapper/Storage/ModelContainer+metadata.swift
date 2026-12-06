@@ -58,19 +58,34 @@ extension ModelContainer {
 
 extension ModelContext {
   func fetchAll<T: PersistentModel>(_ type: T.Type = T.self) -> [T] {
-    if let models = try? fetch(FetchDescriptor<T>()) {
-      return models
-    }
+    let models = try? fetch(FetchDescriptor<T>())
+    return models ?? []
+  }
 
-    return []
+  func fetchAll<T: PersistentModel>(
+    where predicate: Predicate<T>
+  ) -> [T] {
+    let descriptor = FetchDescriptor<T>(predicate: predicate)
+    let results = try? fetch(descriptor)
+    return results ?? []
+  }
+
+  func fetchSingle<T: PersistentModel>(
+    where predicate: Predicate<T>
+  ) -> T? {
+    var descriptor = FetchDescriptor<T>(predicate: predicate)
+    descriptor.fetchLimit = 1
+    return try? fetch(descriptor).first
   }
 
   func getCount<T: PersistentModel>(for type: T.Type) -> Int {
-    (try? self.fetchCount(FetchDescriptor<T>())) ?? -1
+    let count = try? self.fetchCount(FetchDescriptor<T>())
+    return count ?? -1
   }
 
   func getCount<T: PersistentModel>(using descriptor: FetchDescriptor<T>) -> Int {
-    (try? self.fetchCount(descriptor)) ?? -1
+    let count = try? self.fetchCount(descriptor)
+    return count ?? -1
   }
 
   var sqliteLocation: String? {

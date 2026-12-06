@@ -1,19 +1,19 @@
 import SwiftUI
 
 struct AlbumDetailWithActions: View {
-  let album: Album
+  let snap: Snap
   let deleteAction: () -> Void
 
   @State private var alert: AlertDestination?
 
   var body: some View {
-    @Bindable var album = album
+    @Bindable var snap = snap
 
-    AdaptiveAlbumDetailView(album: album)
+    AdaptiveAlbumDetailView(snap: snap)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
-            FavoriteButton(isFavorite: $album.isFavorite)
+            FavoriteButton(isFavorite: $snap.isFavorite)
             DeleteButton(title: .toolsDeleteHistory) {
               alert = AlertDestination(
                 title: .alertsHistoryDeleteTitle(count: 1),
@@ -35,11 +35,11 @@ struct AlbumDetailWithActions: View {
 import SwiftData
 
 #Preview(traits: .withSampleData) {
-  @Previewable @Query var albums: [Album]
+  @Previewable @Query var snaps: [Snap]
 
-  if let album = albums.first {
+  if let snap = snaps.first {
     NavigationStack {
-      AlbumDetailWithActions(album: album) {
+      AlbumDetailWithActions(snap: snap) {
         print("Album deleted")
       }
       .environment(AlbumDetailViewModel())

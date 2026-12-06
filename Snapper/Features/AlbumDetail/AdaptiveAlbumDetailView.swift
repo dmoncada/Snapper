@@ -1,27 +1,20 @@
 import SwiftUI
 
 struct AdaptiveAlbumDetailView: View {
-  let album: Album
-  let showMetadata: Bool
-
-  init(
-    album: Album,
-    showMetadata: Bool = true,
-  ) {
-    self.album = album
-    self.showMetadata = showMetadata
-  }
+  let snap: Snap
 
   var body: some View {
+    let album = snap.album
+
     Group {
       if #available(iOS 27.1, *) {
         HingeAwareView {
-          AlbumDetailSplitView(album: album)
+          AlbumDetailSplitView(snap: snap)
         } fallback: {
-          AlbumDetailScrollView(album: album, showMetadata: showMetadata)
+          AlbumDetailScrollView(album: album, snap: snap)
         }
       } else {
-        AlbumDetailScrollView(album: album, showMetadata: showMetadata)
+        AlbumDetailScrollView(album: album, snap: snap)
       }
     }
     .withAlbumDetailLifecycle(album: album)

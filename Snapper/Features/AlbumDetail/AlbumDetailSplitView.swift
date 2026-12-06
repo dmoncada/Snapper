@@ -4,9 +4,11 @@ import SwiftUI
 struct AlbumDetailSplitView: View {
   @Environment(AlbumDetailViewModel.self) private var vm
 
-  let album: Album
+  let snap: Snap
 
   var body: some View {
+    let album = snap.album
+
     ArrangementView {
       ScrollView {
         VStack(spacing: 0) {
@@ -14,7 +16,7 @@ struct AlbumDetailSplitView: View {
             .stretchable()
 
           VStack(alignment: .leading, spacing: Spacing.lg) {
-            AlbumHeaderSection(album: album)
+            AlbumHeaderSection(album: album, snap: snap)
 
             if let summary = album.summary {
               AlbumWikipediaSection(summary)
@@ -24,8 +26,8 @@ struct AlbumDetailSplitView: View {
               AlbumWikipediaSection(summary)
             }
 
-            if let location = album.location {
-              AlbumLocationSection(location: location)
+            if let location = snap.location {
+              AlbumLocationSection(snap: snap, location: location)
             }
           }
           .padding(Padding.xl)
@@ -38,7 +40,7 @@ struct AlbumDetailSplitView: View {
     } secondary: {
       ScrollView {
         VStack {
-          AlbumDetailSection(album: album)
+          AlbumDetailSection(album: album, capturedAt: snap.capturedAt)
 
           AlbumTrackSection(vm: vm, musicUrl: album.musicUrl)
         }

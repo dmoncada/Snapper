@@ -2,29 +2,29 @@ import SwiftUI
 
 struct AlbumClusterView: View {
   init(
-    albums: [Album],
-    onSelect: @escaping (Album) -> Void,
+    snaps: [Snap],
+    onSelect: @escaping (Snap) -> Void,
   ) {
-    self.groups = AlbumDateGroup.group(albums)
+    self.groups = AlbumDateGroup.group(snaps)
     self.onSelect = onSelect
   }
 
   private let groups: [AlbumDateGroup]
-  private let onSelect: (Album) -> Void
+  private let onSelect: (Snap) -> Void
 
   private let dateCutoff: Date = .now.subtracting(.weeks(1))
 
   var body: some View {
-    ScrollView {
+    ScrollView(.vertical) {
       VStack(alignment: .leading, spacing: Spacing.lg) {
         ForEach(groups) { group in
           ThemeSection {
             Section {
-              ForEach(group.albums) { album in
+              ForEach(group.snaps) { snap in
                 Button {
-                  onSelect(album)
+                  onSelect(snap)
                 } label: {
-                  AlbumClusterRow(album: album)
+                  AlbumClusterRow(snap: snap)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -37,6 +37,7 @@ struct AlbumClusterView: View {
       }
       .padding(Padding.xl)
     }
+    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
     .scrollContentBackground(.hidden)
     .scrollIndicators(.hidden)
     .scrollClipDisabled()
@@ -45,7 +46,7 @@ struct AlbumClusterView: View {
 
 private struct AlbumDateGroup: Identifiable {
   let date: Date
-  let albums: [Album]
+  let snaps: [Snap]
 
   var id: Date { date }
 }
@@ -74,19 +75,23 @@ extension String {
 
 extension AlbumDateGroup {
   static func group(
-    _ albums: [Album],
+    _ snaps: [Snap],
     calendar: Calendar = .current,
   ) -> [Self] {
-    Dictionary(grouping: albums) { album in
-      calendar.startOfDay(for: album.selectedAt)
+    Dictionary(grouping: snaps) { snap in
+      calendar.startOfDay(for: snap.capturedAt)
     }
-    .map { date, albums in
+    .map { date, snaps in
       Self(
         date: date,
-        albums: albums.sorted { $1.selectedAt < $0.selectedAt },
+        snaps: snaps.sorted {
+          $1.capturedAt < $0.capturedAt
+        },
       )
     }
-    .sorted { $1.date < $0.date }
+    .sorted {
+      $1.date < $0.date
+    }
   }
 }
 
@@ -94,13 +99,13 @@ extension AlbumDateGroup {
 import SwiftData
 
 private struct TestAlbumClusterView: View {
-  @Query(sort: \Album.selectedAt, order: .reverse) var albums: [Album]
+  @Query(sort: \Snap.capturedAt, order: .reverse) var snaps: [Snap]
 
   var body: some View {
-    AlbumClusterView(albums: albums) { _ in }
+    AlbumClusterView(snaps: snaps) { _ in }
       .task {
-        if let album = albums.first {
-          album.isFavorite = true
+        if let snap = snaps.first {
+          snap.isFavorite = true
         }
       }
       .task {
@@ -112,17 +117,17 @@ private struct TestAlbumClusterView: View {
           .months(1),
         ]
 
-        guard albums.count >= offsets.count else { return }
+        guard snaps.count >= offsets.count else { return }
 
-        for (album, offset) in albums.paired(with: offsets, stride: 2) {
-          album.selectedAt = album.selectedAt.subtracting(offset)
+        for (snap, offset) in snaps.paired(with: offsets, stride: 2) {
+          snap.capturedAt = snap.capturedAt.subtracting(offset)
         }
       }
   }
 }
 
 private struct TestAlbumClusterSheet: View {
-  @Query(sort: \Album.selectedAt, order: .reverse) var albums: [Album]
+  @Query(sort: \Snap.capturedAt, order: .reverse) var snaps: [Snap]
 
   @State private var isPresented = true
 
@@ -130,15 +135,18 @@ private struct TestAlbumClusterSheet: View {
     Button("Show sheet") {
       isPresented = true
     }
+    .buttonStyle(.borderedProminent)
     .sheet(isPresented: $isPresented) {
       NavigationStack {
-        AlbumClusterView(albums: albums) { _ in }
-          .presentationDetents([.medium, .large])
+        AlbumClusterView(snaps: snaps) { _ in }
+          .containerBackground(.clear, for: .navigation)
           .navigationBarTitleDisplayMode(.inline)
           .navigationTitle("Albums")
+          .withCloseButton()
       }
+      .presentationDetents([.medium, .large])
+      .withSheetBackgroundMaterial()
     }
-    .buttonStyle(.borderedProminent)
   }
 }
 

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct SampleDataExportView: View {
   @Environment(\.modelContext) private var context
 
+  @Query private var snaps: [Snap]
   @Query private var albums: [Album]
   @Query private var artists: [Artist]
   @Query private var tracks: [Track]
@@ -22,6 +23,7 @@ struct SampleDataExportView: View {
     NavigationStack {
       List {
         Section("Model counts") {
+          LabeledContent("Snap", value: snaps.count.formatted())
           LabeledContent("Album", value: albums.count.formatted())
           LabeledContent("Artist", value: artists.count.formatted())
           LabeledContent("Track", value: tracks.count.formatted())
@@ -106,16 +108,10 @@ struct SampleDataExportView: View {
         replacingExisting: true,
       )
 
-      alertItem = .ok("Imported \(file.albums.count) albums.")
+      alertItem = .ok("Imported \(file.snaps.count) snaps.")
     } catch {
       alertItem = .error(error)
     }
-  }
-}
-
-extension LocalizedStringResource {
-  fileprivate init(error: Error) {
-    self.init(stringLiteral: error.localizedDescription)
   }
 }
 

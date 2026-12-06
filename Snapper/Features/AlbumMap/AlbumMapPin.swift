@@ -2,8 +2,8 @@ import MapKit
 
 struct AlbumMapPin: Identifiable {
   let id: UUID
-  let albums: [Album]
+  let snaps: [Snap]
   let coordinate: CLLocationCoordinate2D
 
-  var isCluster: Bool { albums.count > 1 }
+  var isCluster: Bool { snaps.count > 1 }
 }

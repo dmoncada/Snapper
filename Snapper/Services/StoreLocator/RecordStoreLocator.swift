@@ -1,50 +1,6 @@
 import CoreLocation
-import Foundation
 import Logging
 import MapKit
-
-extension Measurement where UnitType == UnitLength {
-  static func meters(_ value: Double) -> Self {
-    Self(value: value, unit: .meters)
-  }
-
-  static func kilometers(_ value: Double) -> Self {
-    Self(value: value, unit: .kilometers)
-  }
-
-  static func feet(_ value: Double) -> Self {
-    Self(value: value, unit: .feet)
-  }
-
-  static func miles(_ value: Double) -> Self {
-    Self(value: value, unit: .miles)
-  }
-}
-
-struct RecordStoreCandidate: Sendable, Identifiable {
-  let id: String
-  let name: String
-  let latitude: Double
-  let longitude: Double
-  let phoneNumber: String?
-  let website: URL?
-  let address: String?
-
-  var coordinate: CLLocationCoordinate2D {
-    CLLocationCoordinate2D(
-      latitude: latitude,
-      longitude: longitude,
-    )
-  }
-
-  func distance(from location: CLLocation) -> CLLocationDistance {
-    CLLocation(
-      latitude: latitude,
-      longitude: longitude,
-    )
-    .distance(from: location)
-  }
-}
 
 struct MapKitRecordStoreLocator: RecordStoreLocating {
   private static let searchQueries = [
@@ -90,7 +46,7 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
 
     // Execute all searches concurrently.
     let results = try await withThrowingTaskGroup(
-      of: [RecordStoreCandidate].self,
+      of: Result<[RecordStoreCandidate], any Error>.self,
       returning: [[RecordStoreCandidate]].self,
     ) { group in
       for query in Self.searchQueries {
@@ -113,7 +69,9 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
               ],
             )
 
-            return candidates
+            return .success(candidates)
+          } catch let error as MKError where error.code == .placemarkNotFound {
+            return .success([])
           } catch is CancellationError {
             throw CancellationError()
           } catch {
@@ -128,15 +86,26 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
               ],
             )
 
-            return []
+            return .failure(error)
           }
         }
       }
 
       var results: [[RecordStoreCandidate]] = []
+      var firstError: (any Error)?
 
       for try await result in group {
-        results.append(result)
+        switch result {
+        case .success(let candidates):
+          results.append(candidates)
+
+        case .failure(let error):
+          firstError = firstError ?? error
+        }
+      }
+
+      if results.allSatisfy(\.isEmpty), let firstError {
+        throw firstError
       }
 
       return results
@@ -149,9 +118,11 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     var unique: [RecordStoreCandidate] = []
 
     for candidate in results.flatMap({ $0 }) {
-      if seen.insert(candidate.id).inserted {
+      let keys = candidate.alternatePlaceIds.union([candidate.id])
+      if seen.isDisjoint(with: keys) {
         unique.append(candidate)
       }
+      seen.formUnion(keys)
     }
 
     // Closest first.
@@ -175,6 +146,21 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     return nearby
   }
 
+  func resolve(placeId: String) async throws -> RecordStoreCandidate? {
+    guard let identifier = MKMapItem.Identifier(rawValue: placeId) else {
+      return nil
+    }
+
+    do {
+      let request = MKMapItemRequest(mapItemIdentifier: identifier)
+      let item = try await request.mapItem
+
+      return Self.makeCandidate(for: item, resolvedPlaceId: placeId)
+    } catch let error as MKError where error.code == .placemarkNotFound {
+      return nil
+    }
+  }
+
   private static func search(
     query: String,
     region: MKCoordinateRegion,
@@ -191,23 +177,30 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
 
     return response.mapItems.compactMap { item in
       let distance = center.distance(from: item.location)
-
       guard distance <= radius else { return nil }
-
-      let id =
-        item.identifier?.rawValue
-        ?? makeId(name: item.name, location: item.location)
-
-      return RecordStoreCandidate(
-        id: id,
-        name: item.name ?? "Unknown store",
-        latitude: item.location.coordinate.latitude,
-        longitude: item.location.coordinate.longitude,
-        phoneNumber: item.phoneNumber,
-        website: item.url,
-        address: item.address?.fullAddress,
-      )
+      return makeCandidate(for: item)
     }
+  }
+
+  private static func makeCandidate(
+    for item: MKMapItem,
+    resolvedPlaceId: String? = nil,
+  ) -> RecordStoreCandidate {
+    let placeId = item.identifier?.rawValue ?? resolvedPlaceId
+    let id = placeId ?? makeId(name: item.name, location: item.location)
+
+    return RecordStoreCandidate(
+      id: id,
+      placeId: placeId,
+      alternatePlaceIds: Set(item.alternateIdentifiers.map(\.rawValue)),
+
+      name: item.name ?? "Unknown store",
+      latitude: item.location.coordinate.latitude,
+      longitude: item.location.coordinate.longitude,
+      phoneNumber: item.phoneNumber,
+      website: item.url,
+      address: item.address?.fullAddress,
+    )
   }
 
   private static func makeId(
@@ -220,8 +213,8 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
 
     return [
       normalizedName,
-      String(format: "%.5f", location.coordinate.latitude),
-      String(format: "%.5f", location.coordinate.longitude),
+      String((location.coordinate.latitude * 100_000).rounded()),
+      String((location.coordinate.longitude * 100_000).rounded()),
     ]
     .joined(separator: "|")
   }
@@ -238,7 +231,7 @@ extension RecordStoreLocating where Self == MapKitRecordStoreLocator {
 #if DEBUG
 import Playgrounds
 
-#Playground("Search albums API") {
+#Playground("Locate") {
   let logger: Logger = .preview("playground")
   let locator: RecordStoreLocating = .live(logger)
   let location: LocationStub = .newYork
@@ -247,6 +240,14 @@ import Playgrounds
     near: location.location,
     within: .kilometers(5),
     limit: 10,
+  )
+}
+#Playground("Resolve") {
+  let placeId = "I6B0E6322BBEA1248"
+  let locator: RecordStoreLocating = .live
+
+  _ = try await locator.resolve(
+    placeId: placeId
   )
 }
 #endif

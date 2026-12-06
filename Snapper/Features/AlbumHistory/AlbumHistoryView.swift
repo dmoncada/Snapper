@@ -23,7 +23,7 @@ struct AlbumHistoryView: View {
           @Bindable var album = album
 
           AlbumSelectableCard(
-            album: album,
+            snap: album,
             isSelecting: vm.isSelecting,
             isSelected: isSelected,
           )
@@ -50,7 +50,9 @@ struct AlbumHistoryView: View {
               .disabled(vm.isSelecting)
           }
         }
-        .onAppear { vm.refreshAvailableFilters() }
+        .onAppear {
+          vm.refreshAvailableFilters()
+        }
         .overlay {
           if let state = vm.emptyState {
             emptyView(state)
@@ -65,8 +67,6 @@ struct AlbumHistoryView: View {
         //     AlbumSearchSuggestions()
         //   }
         // }
-        .navigationTitle(vm.title)
-        .navigationSubtitle(vm.subtitle)
         .toolbar {
           albumHistoryToolbar {
             let count = vm.selectedIds.count
@@ -78,8 +78,8 @@ struct AlbumHistoryView: View {
             )
           }
         }
-        .navigationDestination(for: Album.self) { destination in
-          AlbumDetailWithActions(album: destination) {
+        .navigationDestination(for: Snap.self) { destination in
+          AlbumDetailWithActions(snap: destination) {
             vm.delete(destination)
             path.removeLast()
           }
@@ -90,6 +90,9 @@ struct AlbumHistoryView: View {
             )
           )
         }
+        .navigationTitle(vm.title)
+        .navigationSubtitle(vm.subtitle)
+        .withNavigationBarAppearance()
         .withAlertDestination($alert)
         .withFullBackground()
       }
@@ -143,8 +146,6 @@ extension AlbumHistoryView {
   private func albumHistoryToolbar(
     deleteAction: @escaping () -> Void
   ) -> some ToolbarContent {
-    // ToolbarTitle(.History.title)
-
     if vm.isSelecting {
       if vm.allSelected {
         ToolbarItem(placement: .topBarLeading) {
@@ -218,7 +219,7 @@ extension AlbumHistoryView {
 }
 
 private struct AlbumSearchSuggestions: View {
-  @Query(sort: \Album.title) private var albums: [Album]
+  @Query(sort: \Snap.album.title) private var albums: [Snap]
 
   let maxResults: Int
 
@@ -227,7 +228,7 @@ private struct AlbumSearchSuggestions: View {
   }
 
   var titles: [String] {
-    Array(albums.map(\.title).prefix(min(albums.count, maxResults)))
+    Array(albums.map(\.album.title).prefix(min(albums.count, maxResults)))
   }
 
   var body: some View {
@@ -283,7 +284,7 @@ private struct WithNoFilterResults: View {
 private struct WithNoSearchResults: View {
   @Environment(AlbumHistoryViewModel.self) private var vm
 
-  @Query(sort: \Album.selectedAt, order: .reverse) private var albums: [Album]
+  @Query(sort: \Snap.capturedAt, order: .reverse) private var albums: [Snap]
 
   var body: some View {
     AlbumHistoryView()
@@ -294,7 +295,7 @@ private struct WithNoSearchResults: View {
 }
 
 private struct WithDatesReset: View {
-  @Query(sort: \Album.title) private var albums: [Album]
+  @Query(sort: \Snap.album.title) private var albums: [Snap]
 
   var body: some View {
     AlbumHistoryView()
@@ -312,7 +313,7 @@ private struct WithDatesReset: View {
         guard albums.count >= offsets.count else { return }
 
         for (album, offset) in albums.paired(with: offsets) {
-          album.selectedAt = album.selectedAt.subtracting(offset)
+          album.capturedAt = album.capturedAt.subtracting(offset)
         }
       }
   }

@@ -2,68 +2,66 @@ import Foundation
 import SwiftData
 
 @MainActor
-struct ArtistCatalog {
-  private var artistsById: [Int: Artist] = [:]
-
-  init(context: ModelContext, ids: [Int]) throws {
-    guard ids.isEmpty == false else {
-      return
-    }
-
-    let descriptor = FetchDescriptor<Artist>(
-      predicate: #Predicate { ids.contains($0.discogsId) }
-    )
-
-    for artist in try context.fetch(descriptor) where artist.isDeleted == false {
-      artistsById[artist.discogsId] = artist
-    }
-  }
-
+enum ArtistCatalog {
   static func resolve(
     for dtos: [AlbumArtistDto],
     in context: ModelContext,
   ) throws -> [Artist] {
-    var catalog = try Self(
-      context: context,
-      ids: dtos.compactMap(\.id),
-    )
-
-    return catalog.resolve(
+    try resolve(
       dtos,
-      id: \.id,
+      in: context,
+      makeId: \.id,
       makeModel: Artist.init(dto:),
     )
   }
 
   #if DEBUG
-  mutating func resolve(
-    _ fixtures: [ArtistFixture]
-  ) -> [Artist] {
-    resolve(
+  static func resolve(
+    for fixtures: [ArtistFixture],
+    in context: ModelContext,
+  ) throws -> [Artist] {
+    try resolve(
       fixtures,
-      id: { $0.discogsId },
+      in: context,
+      makeId: \.discogsId,
       makeModel: { $0.makeModel() },
     )
   }
   #endif
 
-  private mutating func resolve<Entry>(
+  private static func resolve<Entry>(
     _ entries: [Entry],
-    id: (Entry) -> Int?,
-    makeModel: (Entry) -> Artist?,
-  ) -> [Artist] {
+    in context: ModelContext,
+    makeId: (Entry) -> Int?,
+    makeModel: (Entry) throws -> Artist,
+  ) throws -> [Artist] {
+    let ids = Set(entries.compactMap(makeId))
+
+    if ids.isEmpty {
+      return []
+    }
+
+    let descriptor = FetchDescriptor<Artist>(
+      predicate: #Predicate {
+        ids.contains($0.discogsId)
+      }
+    )
+
+    var lookup: [Int: Artist] = [:]
+
+    for artist in try context.fetch(descriptor) where artist.isDeleted == false {
+      lookup[artist.discogsId] = artist
+    }
+
     var seen: Set<Int> = []
 
-    return entries.compactMap { entry in
-      guard let id = id(entry), seen.insert(id).inserted else {
+    return try entries.compactMap { entry in
+      guard let id = makeId(entry), seen.insert(id).inserted else {
         return nil
       }
-      if let artist = artistsById[id] {
-        return artist
+      return try lookup.getValueOrCreate(id) {
+        try makeModel(entry)
       }
-      let artist = makeModel(entry)
-      artistsById[id] = artist
-      return artist
     }
   }
 }

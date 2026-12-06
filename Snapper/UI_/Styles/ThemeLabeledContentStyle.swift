@@ -8,12 +8,14 @@ struct ThemeLabeledContentStyle: LabeledContentStyle {
       configuration.label
         .font(Typography.labelBody)
         .foregroundStyle(.primary)
+        .multilineTextAlignment(.leading)
 
       Spacer()
 
       configuration.content
         .font(Typography.labelBody)
         .foregroundStyle(.secondary)
+        .multilineTextAlignment(.trailing)
     }
   }
 }
@@ -23,7 +25,7 @@ extension LabeledContentStyle where Self == ThemeLabeledContentStyle {
     Self(alignment: .center)
   }
 
-  static func withThemeFont(_ alignment: VerticalAlignment = .center) -> Self {
+  static func withThemeFont(alignment: VerticalAlignment = .center) -> Self {
     Self(alignment: alignment)
   }
 }

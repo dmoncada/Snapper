@@ -7,11 +7,10 @@ struct AlbumCandidateRow: View {
     album = candidate.response
   }
 
-  private let size: CGFloat = 64
-
   var body: some View {
     HStack {
-      AlbumThumbnail(url: album.thumbnailUrl)
+      CachedImage(url: album.thumbnailUrl)
+        .asThumbnail(outline: .rect)
 
       VStack(alignment: .leading, spacing: 0) {
         Text(album.title)
@@ -52,29 +51,11 @@ struct AlbumCandidateRow: View {
   }
 }
 
-private struct AlbumThumbnail: View {
-  let url: URL?
-  let size: CGFloat
-
-  init(
-    url: URL?,
-    size: CGFloat = 64,
-  ) {
-    self.url = url
-    self.size = size
-  }
-
-  var body: some View {
-    CachedImage(url: url)
-      .scaledToFill()
-      .frame(width: size, height: size)
-      .roundedOutline(lineWidth: LineWidth.sm)
-  }
-}
-
 extension AlbumSearchResultDto {
   var mediaFormats: [AlbumFormat] {
-    formats.compactMap { AlbumFormat(rawValue: $0.lowercased()) }
+    formats.compactMap {
+      AlbumFormat(rawValue: $0.lowercased())
+    }
   }
 }
 
@@ -87,15 +68,16 @@ extension AlbumCandidateRow {
   }
 }
 
-#Preview(traits: .withSampleData) {
-  @Previewable @Query(sort: \Album.selectedAt, order: .reverse) var albums: [Album]
+#Preview(traits: .withSearchContext) {
+  @Previewable @Query(sort: \Snap.capturedAt, order: .reverse)
+  var snaps: [Snap]
 
-  if let album = albums.first {
+  if let snap = snaps.first {
     WithColorSchemes {
       Button {
         // No-op.
       } label: {
-        AlbumCandidateRow(response: AlbumSearchResultDto.fromModel(album))
+        AlbumCandidateRow(response: .fromModel(snap.album))
       }
       .padding()
     }

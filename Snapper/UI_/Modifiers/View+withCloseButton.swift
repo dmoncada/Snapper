@@ -3,15 +3,16 @@ import SwiftUI
 struct SheetCloseButton: ViewModifier {
   @Environment(\.dismiss) private var dismiss
 
-  let action: (() -> Void)?
+  let placement: ToolbarItemPlacement
+  let action: () -> Void
 
   func body(content: Content) -> some View {
     content
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: placement) {
           Button(role: .cancel) {
             dismiss()
-            action?()
+            action()
           }
         }
       }
@@ -20,8 +21,14 @@ struct SheetCloseButton: ViewModifier {
 
 extension View {
   func withCloseButton(
-    action: (() -> Void)? = nil
+    _ placement: ToolbarItemPlacement = .topBarLeading,
+    action: @escaping () -> Void = {},
   ) -> some View {
-    modifier(SheetCloseButton(action: action))
+    modifier(
+      SheetCloseButton(
+        placement: placement,
+        action: action,
+      )
+    )
   }
 }

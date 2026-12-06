@@ -36,12 +36,7 @@ enum SampleDataLoader {
     named name: String = "albums",
     bundle: Bundle = .main,
   ) throws -> AlbumFixtureFile {
-    guard
-      let url = bundle.url(
-        forResource: name,
-        withExtension: "json",
-      )
-    else {
+    guard let url = bundle.url(forResource: name, withExtension: "json") else {
       throw FixtureError.fileNotFound(name)
     }
 
@@ -50,15 +45,15 @@ enum SampleDataLoader {
 
   @MainActor
   static func exportData(from context: ModelContext) throws -> Data {
-    let descriptor = FetchDescriptor<Album>(
-      sortBy: [SortDescriptor(\.selectedAt)]
+    let descriptor = FetchDescriptor<Snap>(
+      sortBy: [SortDescriptor(\.capturedAt)]
     )
 
-    let albums = try context.fetch(descriptor)
+    let snaps = try context.fetch(descriptor)
 
     let file = AlbumFixtureFile(
       version: currentVersion,
-      albums: albums.map(AlbumFixture.init),
+      snaps: snaps.map(SnapFixture.init),
     )
 
     return try encode(file)
@@ -71,23 +66,18 @@ enum SampleDataLoader {
     limit: Int? = nil,
     replacingExisting: Bool = false,
   ) throws {
-    let fixtures = limit.map { Array(file.albums.prefix(max(0, $0))) } ?? file.albums
-
     try context.transaction {
       if replacingExisting {
-        let albums = try context.fetch(FetchDescriptor<Album>())
-        AlbumCatalog.stageDeletion(of: albums, in: context)
+        for model in SnapperSchema.models {
+          try context.delete(model: model)
+        }
       }
 
-      let artistIds = Array(Set(fixtures.flatMap { $0.artists.map(\.discogsId) }))
-      var artists = try ArtistCatalog(context: context, ids: artistIds)
-      var genres = try GenreCatalog(context: context)
+      let fixtures = limit.map { Array(file.snaps.prefix(max(0, $0))) } ?? file.snaps
 
       for fixture in fixtures {
-        let album = fixture.makeModel()
-        album.artists = artists.resolve(fixture.artists)
-        album.genres = genres.resolve(fixture.genres)
-        context.insert(album)
+        let snap = try fixture.makeModel(context: context)
+        context.insert(snap)
       }
     }
   }

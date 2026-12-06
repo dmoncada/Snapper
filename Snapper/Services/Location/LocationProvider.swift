@@ -2,6 +2,7 @@ import CoreLocation
 import Observation
 
 @MainActor
+@Observable
 final class LocationProvider: NSObject, LocationProviding {
   private(set) var authorization: LocationAuthorization = .unknown
 
@@ -41,9 +42,7 @@ final class LocationProvider: NSObject, LocationProviding {
   }
 
   func getLocation() async throws -> CLLocation {
-    try Task.checkCancellation()
-
-    let authorization = await resolvedAuthorization()
+    let authorization = await resolvedAuthorization
     try Task.checkCancellation()
 
     switch authorization {
@@ -57,18 +56,22 @@ final class LocationProvider: NSObject, LocationProviding {
     return try await requestLocation()
   }
 
-  private func resolvedAuthorization() async -> LocationAuthorization {
-    updateAuthorization()
+  private var resolvedAuthorization: LocationAuthorization {
+    get async {
+      updateAuthorization()
 
-    if authorization == .unknown {
-      return await requestAuthorization()
+      if authorization == .unknown {
+        return await requestAuthorization()
+      }
+
+      return authorization
     }
-
-    return authorization
   }
 
   private func requestLocation() async throws -> CLLocation {
-    guard locationContinuation == nil else { throw LocationError.requestInProgress }
+    guard locationContinuation == nil else {
+      throw LocationError.requestInProgress
+    }
 
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
@@ -88,6 +91,7 @@ final class LocationProvider: NSObject, LocationProviding {
   }
 
   private func cancelLocationRequest() {
+    locationManager.stopUpdatingLocation()
     resumeLocation(with: .failure(CancellationError()))
   }
 

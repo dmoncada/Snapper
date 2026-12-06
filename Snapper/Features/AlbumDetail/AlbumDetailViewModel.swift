@@ -46,7 +46,7 @@ final class AlbumDetailViewModel {
       try Task.checkCancellation()
 
       album.musicUrl = response.albumUrl
-      album.tracks = response.tracks.map { Track(dto: $0, album: album) }
+      album.tracks.append(contentsOf: response.tracks.map { Track(dto: $0, album: album) })
       logger.debug("Resolved: \(album.tracks.count)")
 
       tracksState = .loaded(album.tracks.positionSorted)

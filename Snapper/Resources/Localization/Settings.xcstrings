@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "recordStore.automaticLink.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you add an album, Snapper links a record store if it can confidently match your capture location."
+          }
+        }
+      }
+    },
+    "recordStore.automaticLink.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically link nearby record stores"
+          }
+        }
+      }
+    },
     "theme.dark" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40,7 +62,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "System"
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "theme.system.alt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Default (Recommended)"
           }
         }
       }

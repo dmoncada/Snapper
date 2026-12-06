@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AlbumSelectableCard: View {
-  let album: Album
+  let snap: Snap
   let isSelecting: Bool
   let isSelected: Bool
 
@@ -18,7 +18,7 @@ struct AlbumSelectableCard: View {
       )
 
       VStack(alignment: .leading) {
-        AlbumCover(url: album.coverImageUrl)
+        AlbumCover(url: snap.album.coverImageUrl)
           .overlay {
             ConcentricRectangle(
               corners: .concentric,
@@ -45,16 +45,16 @@ struct AlbumSelectableCard: View {
             .padding(Padding.sm)
           }
           .overlay(alignment: .bottomTrailing) {
-            AlbumMetadata(album: album)
+            AlbumMetadata(snap: snap)
               .padding(Padding.sm)
           }
 
         VStack(alignment: .leading) {
-          Text(album.title)
+          Text(snap.album.title)
             .font(Typography.albumRow.title)
             .foregroundStyle(.themePrimary)
 
-          if let name = album.artist?.name {
+          if let name = snap.album.artist?.name {
             Text(name)
               .font(Typography.albumRow.artist)
               .foregroundStyle(.accent)
@@ -90,17 +90,24 @@ private struct AlbumCover: View {
 }
 
 private struct AlbumMetadata: View {
-  let album: Album
+  let snap: Snap
+
+  private var iconName: String {
+    snap.storePlaceId == nil
+      ? "location"
+      : "storefront"
+  }
 
   var body: some View {
     HStack(spacing: Spacing.xs) {
       Image(systemName: "heart.fill")
-        .favoriteIconStyle(isFavorite: album.isFavorite)
+        .favoriteIconStyle(isFavorite: snap.isFavorite)
         .foregroundStyle(.themeSurface1)
-        .opacity(album.isFavorite ? 1 : 0)
+        .opacity(snap.isFavorite ? 1 : 0)
 
-      if album.location != nil {
-        Image(systemName: "location.circle.fill")
+      if snap.location != nil {
+        Image(systemName: iconName)
+          .symbolVariant(.circle.fill)
           .symbolRenderingMode(.palette)
           .foregroundStyle(
             .themePrimaryActive,
@@ -109,7 +116,7 @@ private struct AlbumMetadata: View {
       }
 
       TimelineView(.everyMinute) { _ in
-        Text(album.selectedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+        Text(snap.capturedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))
           .badgeStyle(appearance: .highlighted)
           .controlSize(.mini)
       }
@@ -143,20 +150,20 @@ private struct SelectionIndicator: View {
 import SwiftData
 
 private struct TestSelectableGrid: View {
-  @Query(sort: \Album.title) var albums: [Album]
+  @Query(sort: \Snap.album.title) var snaps: [Snap]
 
-  @State private var selection = Set<Album.ID>()
+  @State private var selection = Set<Snap.ID>()
 
   var body: some View {
     NavigationStack {
       SelectableGrid(
-        albums,
+        snaps,
         selection: $selection,
         isSelecting: true,
         onOpen: { _ in },
-      ) { album, isSelected in
+      ) { snap, isSelected in
         AlbumSelectableCard(
-          album: album,
+          snap: snap,
           isSelecting: true,
           isSelected: isSelected,
         )
@@ -180,10 +187,10 @@ private struct TestSelectableGrid: View {
           .years(1),
         ]
 
-        guard albums.count >= offsets.count else { return }
+        guard snaps.count >= offsets.count else { return }
 
-        for (album, offset) in albums.paired(with: offsets) {
-          album.selectedAt = album.selectedAt.subtracting(offset)
+        for (snap, offset) in snaps.paired(with: offsets) {
+          snap.capturedAt = snap.capturedAt.subtracting(offset)
         }
       }
       .withFullBackground()

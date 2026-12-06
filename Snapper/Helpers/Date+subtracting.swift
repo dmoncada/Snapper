@@ -99,6 +99,10 @@ extension DateOffset {
     Self().seconds(value)
   }
 
+  static func seconds(_ value: TimeInterval) -> Self {
+    Self().seconds(Int(value))
+  }
+
   static func nanoseconds(_ value: Int) -> Self {
     Self().nanoseconds(value)
   }

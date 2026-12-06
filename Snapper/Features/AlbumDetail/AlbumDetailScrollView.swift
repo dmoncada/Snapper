@@ -4,7 +4,7 @@ struct AlbumDetailScrollView: View {
   @Environment(AlbumDetailViewModel.self) private var vm
 
   let album: Album
-  let showMetadata: Bool
+  let snap: Snap?
 
   var body: some View {
     ScrollView {
@@ -13,7 +13,7 @@ struct AlbumDetailScrollView: View {
           .stretchable()
 
         VStack(alignment: .leading, spacing: Spacing.lg) {
-          AlbumHeaderSection(album: album, showFavorite: showMetadata)
+          AlbumHeaderSection(album: album, snap: snap)
 
           if let summary = album.artist?.summary {
             AlbumWikipediaSection(summary, thumbnailUrl: album.artist?.thumbnailUrl)
@@ -23,11 +23,11 @@ struct AlbumDetailScrollView: View {
             AlbumWikipediaSection(summary)
           }
 
-          if showMetadata, let location = album.location {
-            AlbumLocationSection(location: location)
+          if let snap, let location = snap.location {
+            AlbumLocationSection(snap: snap, location: location)
           }
 
-          AlbumDetailSection(album: album, showDate: showMetadata)
+          AlbumDetailSection(album: album, capturedAt: snap?.capturedAt)
 
           AlbumTrackSection(vm: vm, musicUrl: album.musicUrl)
         }

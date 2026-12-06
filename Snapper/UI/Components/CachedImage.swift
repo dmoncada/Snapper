@@ -68,8 +68,9 @@ private struct _CachedImage: View {
       }
 
       phase = .success(Image(uiImage: uiImage))
+    } catch is CancellationError {
+      // No-op.
     } catch {
-      if Task.isCancelled { return }
       phase = .failure(error)
     }
   }

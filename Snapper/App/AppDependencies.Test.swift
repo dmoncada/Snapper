@@ -43,6 +43,6 @@ struct TestDependencies: AppDependencies {
     searchViewModel = .init(apiClient: searchClient, recognizer: imageRecognizer)
     detailViewModel = .init(apiClient: historyClient)
     historyViewModel = .init(context: historyContainer.mainContext)
-    locationCoordinator = .init(locator: locationProvider)
+    locationCoordinator = .init(locator: locationProvider, storeLocator: recordStoreLocator)
   }
 }

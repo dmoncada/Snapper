@@ -8,16 +8,16 @@ final class AlbumMapViewModel {
 
   // Group annotations that would overlap at the current map scale.
   func updatePins(
-    for albums: [Album],
+    for snaps: [Snap],
     pointForCoordinate: (CLLocationCoordinate2D) -> CGPoint?,
   ) {
-    let visible = albums.compactMap { album -> (Album, CLLocationCoordinate2D, CGPoint)? in
+    let visible = snaps.compactMap { snap -> (Snap, CLLocationCoordinate2D, CGPoint)? in
       guard
-        let coordinate = album.mapCoordinate,
+        let coordinate = snap.mapCoordinate,
         let point = pointForCoordinate(coordinate)
       else { return nil }
 
-      return (album, coordinate, point)
+      return (snap, coordinate, point)
     }
 
     var groups: [[Int]] = []
@@ -40,13 +40,13 @@ final class AlbumMapViewModel {
 
     pins = groups.map { indices in
       let members = indices.map { visible[$0] }
-      let albums = members.map(\.0)
+      let snaps = members.map(\.0)
       let latitude = members.map(\.1.latitude).reduce(0, +) / Double(members.count)
       let longitude = members.map(\.1.longitude).reduce(0, +) / Double(members.count)
 
       return AlbumMapPin(
-        id: albums[0].id,
-        albums: albums,
+        id: snaps[0].id,
+        snaps: snaps,
         coordinate: CLLocationCoordinate2D(
           latitude: latitude,
           longitude: longitude,

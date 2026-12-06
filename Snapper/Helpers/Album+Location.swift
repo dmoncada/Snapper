@@ -1,25 +1,23 @@
 import MapKit
 import SwiftUI
 
-extension Album {
+extension Snap {
   var hasLocation: Bool {
     latitude != nil && longitude != nil
   }
 
   var location: CLLocation? {
-    if let latitude, let longitude {
-      return CLLocation(
-        latitude: latitude,
-        longitude: longitude,
+    mapCoordinate.map {
+      CLLocation(
+        latitude: $0.latitude,
+        longitude: $0.longitude,
       )
     }
-
-    return nil
   }
 
   var locationStatus: AlbumLocationStatus {
     get {
-      if let raw = locationStatusRaw, let status = AlbumLocationStatus(rawValue: raw) {
+      if let status = AlbumLocationStatus(rawValue: locationStatusRaw) {
         return status
       }
 

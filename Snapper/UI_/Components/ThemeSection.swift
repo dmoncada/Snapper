@@ -5,9 +5,14 @@ extension ContainerValues {
 }
 
 struct ThemeSection<Content: View>: View {
+  private let forceDivider: Bool
   private let content: Content
 
-  init(@ViewBuilder content: () -> Content) {
+  init(
+    forceDivider: Bool = false,
+    @ViewBuilder content: () -> Content,
+  ) {
+    self.forceDivider = forceDivider
     self.content = content()
   }
 
@@ -27,13 +32,14 @@ struct ThemeSection<Content: View>: View {
                 let isActive = row.containerValues.isActive
 
                 row
+                  .frame(minHeight: 24)
                   .padding(.vertical, Padding.lg)
                   .foregroundStyle(
                     isActive ? .accent : .themePrimary,
                     isActive ? .accent : .themeSecondary,
                   )
 
-                if index < rows.count - 1 {
+                if forceDivider || index < rows.count - 1 {
                   Divider()
                     .withThemeDividerStyle()
                 }
@@ -148,6 +154,7 @@ private struct ButtonRow: View {
     }
     .buttonStyle(.borderedProminent)
   }
+  .labeledContentStyle(.withThemeFont)
   .padding(.horizontal)
   .withFullBackground()
 }

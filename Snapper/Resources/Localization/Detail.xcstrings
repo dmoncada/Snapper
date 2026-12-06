@@ -1,6 +1,39 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "sections.location.linkedStore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked store"
+          }
+        }
+      }
+    },
+    "sections.location.storeUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Store unavailable in Apple Maps"
+          }
+        }
+      }
+    },
+    "sections.location.state.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No nearby record stores found"
+          }
+        }
+      }
+    },
     "album.loadError" : {
       "extractionState" : "manual",
       "localizations" : {

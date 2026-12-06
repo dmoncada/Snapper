@@ -1,34 +1,45 @@
+import Foundation
 import SwiftData
 
 @MainActor
-struct AlbumCatalog {
-  static func delete(
-    _ albums: [Album],
+enum SnapCatalog {
+  static func cascadingDelete(
+    _ snaps: [Snap],
     in context: ModelContext,
   ) throws {
-    stageDeletion(of: albums, in: context)
+    try context.transaction {
+      var pending: [Int: Album] = [:]
 
-    try context.save()
-  }
+      // Delete snaps.
+      for snap in snaps {
+        let album = snap.album
+        context.delete(snap)
 
-  static func stageDeletion(
-    of albums: [Album],
-    in context: ModelContext,
-  ) {
-    let deletedIds = Set(albums.map(\.id))
-    let artists = Set(albums.flatMap(\.artists))
-    let genres = Set(albums.flatMap(\.genres))
+        if album.snaps.isEmpty {
+          pending[album.discogsId] = album
+        }
+      }
 
-    for artist in artists where artist.albums.allSatisfy({ deletedIds.contains($0.id) }) {
-      context.delete(artist)
-    }
+      // Delete albums.
+      for album in pending.values {
+        context.delete(album)
+      }
 
-    for genre in genres where genre.albums.allSatisfy({ deletedIds.contains($0.id) }) {
-      context.delete(genre)
-    }
+      // Delete artists.
+      try context.delete(
+        model: Artist.self,
+        where: #Predicate { artist in
+          artist.albums.isEmpty
+        },
+      )
 
-    for album in albums {
-      context.delete(album)
+      // Delete genres.
+      try context.delete(
+        model: Genre.self,
+        where: #Predicate { genre in
+          genre.albums.isEmpty
+        },
+      )
     }
   }
 }

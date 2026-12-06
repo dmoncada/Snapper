@@ -13,7 +13,6 @@ struct AlbumSearchView: View {
 
   @Environment(AlbumSearchViewModel.self) private var vm
 
-  @State private var isMounted = false
   @State private var selectedAlbum: AlbumSearchCandidate?
 
   @State private var isCameraPresented = false
@@ -80,8 +79,6 @@ struct AlbumSearchView: View {
           )
         }
       }
-      .navigationTitle(vm.title)
-      .navigationSubtitle(vm.subtitle)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button(.Settings.title, systemImage: "gearshape") {
@@ -91,21 +88,23 @@ struct AlbumSearchView: View {
         }
       }
       .task(id: vm.searchText) {
-        defer { isMounted = true }
-        guard isMounted else { return }
         await vm.search(by: .term(vm.searchText), locale: locale)
       }
       .sheet(isPresented: $isSettingsPresented) {
         SettingsSheet()
           .preferredColorScheme(preference.colorScheme ?? systemScheme)
-          .presentationDetents([.fraction(3 / 4)])
+          .presentationDetents([.large])
+          .withSheetBackgroundMaterial()
       }
       .sheet(item: $selectedAlbum) { album in
         AlbumCreationSheet(albumId: album.id)
           .presentationDetents([.large])
       }
+      .navigationTitle(vm.title)
+      .navigationSubtitle(vm.subtitle)
+      .withNavigationBarAppearance()
       .withFullBackground()
-      .dismissKeyboardOnTap()
+      .withDismissKeyboard()
     }
     .onChange(of: canPresentCameraFromDeepLink, initial: true) { _, canPresentCamera in
       guard canPresentCamera, let navigation else { return }

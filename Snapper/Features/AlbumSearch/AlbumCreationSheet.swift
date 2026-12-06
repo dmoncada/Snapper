@@ -3,6 +3,9 @@ import SwiftUI
 import WidgetKit
 
 struct AlbumCreationSheet: View {
+  @AppStorage(.storageKeys.autoLinkNearbyStore)
+  private var autoLinkStore = false
+
   @Environment(\.dismiss) private var dismiss
   @Environment(\.modelContext) private var context
 
@@ -36,7 +39,7 @@ struct AlbumCreationSheet: View {
 
         case .loaded(let album):
           if let draftContext {
-            AlbumDetailView(album: album, showMetadata: false)
+            AlbumDetailView(album: album)
               .modelContext(draftContext)
           }
 
@@ -80,25 +83,28 @@ struct AlbumCreationSheet: View {
 
   private func save() {
     guard
-      let context = draftContext,
-      let album = vm.fetchState.entity
+      let draftContext,
+      let draftAlbum = vm.fetchState.entity
     else {
       assert(false, "Album not yet loaded")
       return
     }
 
     do {
-      album.locationStatus = .pending
+      let snap = Snap(album: draftAlbum, autoLinkStore: autoLinkStore)
 
-      if album.modelContext == nil {
-        context.insert(album)
+      draftContext.insert(snap)
+
+      do {
+        try draftContext.save()
+      } catch {
+        draftContext.rollback()
+        throw error
       }
-
-      try context.save()
 
       locationCapture.resumePending(in: context)
 
-      // TODO: update widget.
+      WidgetCenter.shared.reloadAllTimelines()
 
       onSave()
       dismiss()

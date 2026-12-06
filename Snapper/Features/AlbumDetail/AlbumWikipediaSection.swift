@@ -50,8 +50,7 @@ struct AlbumWikipediaSection: View {
         HStack(spacing: Spacing.sm) {
           if let url = thumbnailUrl {
             CachedImage(url: url)
-              .scaledToFill()
-              .frame(width: 32, height: 32)
+              .asThumbnail(size: 32)
               .clipShape(.circle)
           }
 
@@ -69,6 +68,7 @@ struct AlbumWikipediaSection: View {
       if let url {
         Link(destination: url) {
           Label(.Detail.sectionsWikiLink, systemImage: "arrow.up.right")
+            .padding(.leading, 12)
             .font(.zillaSlab(.caption))
             .foregroundStyle(.themeSecondary)
             .labelStyle(.trailingIcon)

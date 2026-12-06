@@ -34,12 +34,12 @@ struct ThemeDisclosureGroupStyle: DisclosureGroupStyle {
           configuration.isExpanded.toggle()
         }
       } label: {
-        HStack {
-          configuration.label
-          Spacer()
+        LabeledContent {
           Image(systemName: "chevron.right")
             .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
             .imageScale(.small)
+        } label: {
+          configuration.label
         }
         .padding(12)
         .frame(
@@ -63,15 +63,11 @@ struct ThemeDisclosureGroupStyle: DisclosureGroupStyle {
           .background(appearance.surface2)
       }
     }
-    .clipShape(.rect(cornerRadius: Radius.sm))
-    .overlay {
-      RoundedRectangle(cornerRadius: Radius.sm)
-        .stroke(
-          appearance.border,
-          lineWidth: LineWidth.md,
-        )
-    }
     .frame(maxWidth: .infinity)
+    .outline(
+      .rect(cornerRadius: Radius.sm),
+      lineStyle: appearance.border,
+    )
   }
 }
 

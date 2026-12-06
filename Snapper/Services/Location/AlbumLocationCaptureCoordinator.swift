@@ -1,183 +1,292 @@
 import CoreLocation
-import OSLog
+import Logging
 import Observation
 import SwiftData
 
 @MainActor
 @Observable
 final class AlbumLocationCaptureCoordinator {
-  init(locator: any LocationProviding = .null) {
+  private let logger: Logger
+  private let locator: LocationProviding
+  private let storeLocator: RecordStoreLocating
+
+  private var captureTask: Task<Void, Never>?
+  private var needsCapturePass = false
+
+  private var isLinking = false
+  private var needsLinkPass = false
+
+  init(
+    logger: Logger = .current,
+    locator: LocationProviding = .null,
+    storeLocator: RecordStoreLocating = .null,
+  ) {
+    self.logger = logger
     self.locator = locator
+    self.storeLocator = storeLocator
   }
 
-  private let locator: LocationProviding
-  private var isProcessing = false
-  private var needsRetry = false
+  private let pending: String = AlbumLocationStatus.pending.rawValue
 
-  private let logger = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "Snapper",
-    category: "AlbumLocationCapture",
-  )
+  @discardableResult
+  func resumePending(in context: ModelContext) -> Task<Void, Never> {
+    resumeStoreLookup(in: context)
+    needsCapturePass = true
 
-  func resumePending(in context: ModelContext) {
-    if isProcessing {
-      logger.info("Scan requested while capture is running; another pass is queued")
-      needsRetry = true
+    if let captureTask { return captureTask }
+
+    let task = Task {
+      repeat {
+        needsCapturePass = false
+
+        do {
+          let descriptor = FetchDescriptor<Snap>(
+            predicate: #Predicate { $0.locationStatusRaw == pending },
+            sortBy: [SortDescriptor(\.capturedAt)],
+          )
+
+          let ids = try context.fetch(descriptor).map(\.id)
+
+          for id in ids {
+            await captureLocation(for: id, in: context)
+          }
+        } catch {
+          logger.error("Unable to read pending location captures: \(error.localizedDescription)")
+        }
+      } while needsCapturePass
+
+      captureTask = nil
+    }
+
+    captureTask = task
+
+    return task
+  }
+
+  private func captureLocation(
+    for id: UUID,
+    in context: ModelContext,
+  ) async {
+    guard
+      let snap = context.fetchSnap(id: id),
+      snap.locationStatus == .pending
+    else { return }
+
+    let capturedAt = snap.capturedAt
+    let freshnessWindow: TimeInterval = 120
+    let requestStartedAt = Date.now
+
+    guard requestStartedAt.timeIntervalSince(capturedAt) < freshnessWindow else {
+      saveCapture(.unavailable, fix: nil, for: id, in: context)
       return
     }
 
-    logger.info("Starting scan for albums awaiting location")
-    isProcessing = true
+    do {
+      let location = try await locator.getLocation()
+      let requestFinishedAt = Date.now
 
-    // The pending state lives in SwiftData, so a fresh coordinator can resume after relaunch.
-    Task {
-      await processPending(in: context)
-      isProcessing = false
-      logger.info("Location scan finished")
-
-      if needsRetry {
-        logger.info("Running queued scan")
-        needsRetry = false
-        resumePending(in: context)
+      if location.isValid(at: capturedAt, within: freshnessWindow) {
+        saveCapture(.captured, fix: location, for: id, in: context)
+      } else {
+        saveCapture(.unavailable, fix: nil, for: id, in: context)
       }
+
+      shareCapture(
+        location,
+        requestedFrom: requestStartedAt,
+        through: requestFinishedAt,
+        excluding: id,
+        in: context,
+      )
+    } catch LocationError.permissionDenied, LocationError.permissionRestricted {
+      saveCapture(.denied, fix: nil, for: id, in: context)
+    } catch is CancellationError {
+      return  // No-op.
+    } catch {
+      logger.error("Location request failed: \(error.localizedDescription)")
+      saveCapture(.unavailable, fix: nil, for: id, in: context)
     }
   }
 
-  private func processPending(in context: ModelContext) async {
-    var processedIds = Set<UUID>()
-    do {
-      let entries = try context.fetch(FetchDescriptor<Album>())
-      let pendingCount =
-        entries.filter {
-          $0.locationStatusRaw == AlbumLocationStatus.pending.rawValue
-        }
-        .count
-      logger.info("Scan found \(entries.count) albums; \(pendingCount) pending")
+  private func shareCapture(
+    _ location: CLLocation,
+    requestedFrom requestStartedAt: Date,
+    through requestFinishedAt: Date,
+    excluding originalId: UUID,
+    in context: ModelContext,
+  ) {
+    let sharingWindow: TimeInterval = 10
 
-      while let entry = try context.fetch(FetchDescriptor<Album>())
-        .filter({
-          $0.locationStatusRaw == AlbumLocationStatus.pending.rawValue
-            && processedIds.contains($0.id) == false
-        })
-        .min(by: { $0.selectedAt < $1.selectedAt })
-      {
-        logger.info("Processing album \(entry.id.uuidString, privacy: .public)")
-        processedIds.insert(entry.id)
-        await captureLocation(for: entry.id, in: context)
+    let earliestCapture = max(
+      requestStartedAt,
+      location.timestamp.subtracting(.seconds(sharingWindow)),
+    )
+
+    let latestCapture = min(
+      requestFinishedAt,
+      location.timestamp.adding(.seconds(sharingWindow)),
+    )
+
+    guard earliestCapture <= latestCapture else { return }
+
+    let descriptor = FetchDescriptor<Snap>(
+      predicate: #Predicate {
+        true
+          && $0.locationStatusRaw == pending
+          && $0.capturedAt >= earliestCapture
+          && $0.capturedAt <= latestCapture
+          && $0.id != originalId
+      }
+    )
+
+    do {
+      for snap in try context.fetch(descriptor) {
+        if location.isValid(at: snap.capturedAt, within: sharingWindow) {
+          saveCapture(.captured, fix: location, for: snap.id, in: context)
+        }
       }
     } catch {
-      logger.error(
-        "Unable to fetch pending albums: \(error.localizedDescription, privacy: .public)"
-      )
-      // Keep pending entries in the store for the next activation.
+      logger.error("Unable to read pending snaps for sharing: \(error.localizedDescription)")
     }
   }
 
-  private func captureLocation(for id: UUID, in context: ModelContext) async {
+  private func saveCapture(
+    _ outcome: AlbumLocationStatus,
+    fix: CLLocation?,
+    for id: UUID,
+    in context: ModelContext,
+  ) {
     guard
-      let entry = findEntry(by: id, in: context),
-      entry.locationStatusRaw == AlbumLocationStatus.pending.rawValue
-    else {
-      logger.info("Skipping album \(id.uuidString, privacy: .public): missing or no longer pending")
-      return
+      let current = context.fetchSnap(id: id),
+      current.locationStatus == .pending
+    else { return }
+
+    let prevStatus = current.locationStatusRaw
+    let prevLatitude = current.latitude
+    let prevLongitude = current.longitude
+    let prevAccuracy = current.locationAccuracy
+    let prevAutoStoreLookup = current.autoStoreLookupPending
+
+    current.locationStatus = outcome
+    current.latitude = fix?.coordinate.latitude
+    current.longitude = fix?.coordinate.longitude
+    current.locationAccuracy = fix?.horizontalAccuracy
+
+    if fix == nil {
+      current.autoStoreLookupPending = false
     }
-
-    let selectedAt = entry.selectedAt
-    let age = Date.now.timeIntervalSince(selectedAt)
-
-    logger.info("Album \(id.uuidString, privacy: .public) was added \(age) seconds ago")
-
-    let outcome: AlbumLocationStatus
-    var coordinate: CLLocationCoordinate2D?
-    // var horizontalAccuracy: Double?
-
-    if age < 120 {
-      do {
-        logger.info("Requesting one location for album \(id.uuidString, privacy: .public)")
-        let location = try await locator.getLocation()
-        let fixOffset = location.timestamp.timeIntervalSince(selectedAt)
-        logger.info(
-          "Received fix for album \(id.uuidString, privacy: .public): accuracy \(location.horizontalAccuracy) m; time offset \(fixOffset) s"
-        )
-
-        if location.horizontalAccuracy >= 0,
-          location.horizontalAccuracy.isFinite,
-          CLLocationCoordinate2DIsValid(location.coordinate),
-          abs(fixOffset) <= 120
-        {
-          coordinate = location.coordinate
-          // horizontalAccuracy = location.horizontalAccuracy
-          outcome = .captured
-          logger.info("Accepted fix for album \(id.uuidString, privacy: .public)")
-        } else {
-          outcome = .unavailable
-          logger.info(
-            "Rejected fix for album \(id.uuidString, privacy: .public): stale or invalid"
-          )
-        }
-      } catch LocationError.permissionDenied, LocationError.permissionRestricted {
-        outcome = .denied
-        logger.info(
-          "Location permission denied or restricted for album \(id.uuidString, privacy: .public)"
-        )
-      } catch {
-        outcome = .unavailable
-        logger.error(
-          "Location request failed for album \(id.uuidString, privacy: .public): \(error.localizedDescription, privacy: .public)"
-        )
-      }
-    } else {
-      outcome = .unavailable
-      logger.info(
-        "Skipping location request for album \(id.uuidString, privacy: .public): capture window expired"
-      )
-    }
-
-    // The album may have been deleted while Core Location was resolving.
-    guard
-      let current = findEntry(by: id, in: context),
-      current.locationStatusRaw == AlbumLocationStatus.pending.rawValue
-    else {
-      logger.info(
-        "Dropping result for album \(id.uuidString, privacy: .public): deleted or status changed"
-      )
-      return
-    }
-
-    if let coordinate {
-      current.latitude = coordinate.latitude
-      current.longitude = coordinate.longitude
-      // current.locationHorizontalAccuracy = horizontalAccuracy
-    }
-
-    current.locationStatusRaw = outcome.rawValue
 
     do {
       try context.save()
-      logger.info(
-        "Saved location status \(outcome.rawValue, privacy: .public) for album \(id.uuidString, privacy: .public)"
-      )
     } catch {
-      logger.error(
-        "Could not save location status for album \(id.uuidString, privacy: .public): \(error.localizedDescription, privacy: .public)"
-      )
-      // Keep this album eligible for another attempt without rolling back unrelated edits.
-      current.latitude = nil
-      current.longitude = nil
-      // current.locationHorizontalAccuracy = nil
-      current.locationStatusRaw = AlbumLocationStatus.pending.rawValue
+      current.locationStatusRaw = prevStatus
+      current.latitude = prevLatitude
+      current.longitude = prevLongitude
+      current.locationAccuracy = prevAccuracy
+      current.autoStoreLookupPending = prevAutoStoreLookup
+      logger.error("Could not save location for snap \(id): \(error.localizedDescription)")
+      return
+    }
+
+    if current.autoStoreLookupPending {
+      resumeStoreLookup(in: context)
     }
   }
 
-  private func findEntry(by id: UUID, in context: ModelContext) -> Album? {
-    do {
-      return try context.fetch(FetchDescriptor<Album>())
-        .first { $0.id == id }
-    } catch {
-      logger.error(
-        "Could not fetch album \(id.uuidString, privacy: .public): \(error.localizedDescription, privacy: .public)"
-      )
-      return nil
+  private func resumeStoreLookup(in context: ModelContext) {
+    needsLinkPass = true
+
+    if isLinking { return }
+    isLinking = true
+
+    Task {
+      repeat {
+        needsLinkPass = false
+
+        do {
+          let captured = AlbumLocationStatus.captured.rawValue
+
+          let descriptor = FetchDescriptor<Snap>(
+            predicate: #Predicate { $0.autoStoreLookupPending && $0.locationStatusRaw == captured },
+            sortBy: [SortDescriptor(\.capturedAt)],
+          )
+
+          let ids = try context.fetch(descriptor).map(\.id)
+
+          for id in ids {
+            do {
+              try await linkStore(for: id, in: context)
+            } catch {
+              logger.error("Automatic store lookup failed: \(error.localizedDescription)")
+            }
+          }
+        } catch {
+          logger.error("Unable to read pending store lookups: \(error.localizedDescription)")
+        }
+      } while needsLinkPass
+
+      isLinking = false
     }
+  }
+
+  private func linkStore(
+    for id: UUID,
+    in context: ModelContext,
+  ) async throws {
+    guard
+      let snap = context.fetchSnap(id: id),
+      snap.autoStoreLookupPending,
+      let location = snap.location
+    else { return }
+
+    let accuracy = snap.locationAccuracy
+
+    let stores = try await storeLocator.locate(
+      near: location,
+      within: RecordStoreLinkPolicy.searchRadius,
+      limit: RecordStoreLinkPolicy.candidateLimit,
+    )
+
+    let placeId = RecordStoreLinkPolicy.eligiblePlaceId(
+      among: stores,
+      near: location,
+      accuracy: accuracy,
+    )
+
+    // An edit or deletion can happen while MapKit is resolving.
+    guard
+      let current = context.fetchSnap(id: id),
+      current.autoStoreLookupPending,
+      current.storePlaceId == nil,
+      current.latitude == location.coordinate.latitude,
+      current.longitude == location.coordinate.longitude
+    else { return }
+
+    current.storePlaceId = placeId
+    current.autoStoreLookupPending = false
+
+    do {
+      try context.save()
+    } catch {
+      current.storePlaceId = nil
+      current.autoStoreLookupPending = true
+
+      throw error
+    }
+  }
+}
+
+extension CLLocation {
+  fileprivate func isValid(at capturedAt: Date, within window: TimeInterval) -> Bool {
+    horizontalAccuracy.isFinite
+      && horizontalAccuracy >= 0
+      && CLLocationCoordinate2DIsValid(coordinate)
+      && abs(timestamp.timeIntervalSince(capturedAt)) <= window
+  }
+}
+
+extension ModelContext {
+  fileprivate func fetchSnap(id: UUID) -> Snap? {
+    fetchSingle(where: #Predicate { $0.id == id })
   }
 }

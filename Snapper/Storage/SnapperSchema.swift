@@ -6,6 +6,7 @@ enum SnapperSchema {
       Album.self,
       Artist.self,
       Genre.self,
+      Snap.self,
       Summary.self,
       Track.self,
     ]

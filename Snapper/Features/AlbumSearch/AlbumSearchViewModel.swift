@@ -5,6 +5,8 @@ import SwiftUI
 @MainActor
 @Observable
 final class AlbumSearchViewModel {
+  typealias AlbumSearchResult = [AlbumSearchCandidate]
+
   enum SearchKind {
     case term(String)
     case barcode(String)
@@ -14,7 +16,7 @@ final class AlbumSearchViewModel {
 
   private(set) var searchState:
     LoadingState<
-      [AlbumSearchCandidate],
+      AlbumSearchResult,
       AlbumSearchError
     > = .ready
 
@@ -28,6 +30,7 @@ final class AlbumSearchViewModel {
   private let apiClient: any ApiClient
   private let recognizer: any ImageRecognizing
   private let defaultDuration: Duration
+  private var prevSearchText: String? = ""
 
   init(
     logger: Logger = .current,
@@ -55,8 +58,26 @@ final class AlbumSearchViewModel {
     limit: Int = 10,
     locale: Locale = .current,
   ) async {
+    if Task.isCancelled { return }
+
     var term: String?
     var barcode: String?
+
+    switch kind {
+    case .term(let value):
+      if value == prevSearchText { return }
+      prevSearchText = nil
+      term = value
+
+    case .barcode(let value):
+      barcode = value
+    }
+
+    defer {
+      if let term, Task.isCancelled == false {
+        prevSearchText = term
+      }
+    }
 
     switch kind {
     case .term(let value): term = value
@@ -126,14 +147,21 @@ final class AlbumSearchViewModel {
   func fetchAlbum(id: Int, context: ModelContext) async {
     fetchState = .loading
 
+    if let album: Album = context.fetchSingle(where: #Predicate { $0.discogsId == id }) {
+      fetchState = .loaded(album)
+      return
+    }
+
     do {
       let response = try await apiClient.fetchAlbum(id: id)
       try Task.checkCancellation()
 
       let album = Album(dto: response)
+      let artists = try ArtistCatalog.resolve(for: response.artists, in: context)
+      let genres = try GenreCatalog.resolve(for: response.genres, in: context)
 
-      album.artists = try ArtistCatalog.resolve(for: response.artists, in: context)
-      album.genres = try GenreCatalog.resolve(for: response.genres, in: context)
+      album.artists.append(contentsOf: artists)
+      album.genres.append(contentsOf: genres)
 
       fetchState = .loaded(album)
     } catch is CancellationError {

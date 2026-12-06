@@ -97,6 +97,12 @@
                   "state" : "translated",
                   "value" : "%1$(count)lld albums"
                 }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No albums"
+                }
               }
             }
           }

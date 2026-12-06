@@ -27,7 +27,7 @@ struct DynamicQueryView<Element: PersistentModel, Content: View>: View {
 private struct TestDynamicQueryView: View {
   var descriptor: FetchDescriptor<Album> {
     let fetch = #Predicate<Album> { _ in true }
-    let sort = SortDescriptor<Album>(\.artist?.name, order: .forward)
+    let sort = SortDescriptor<Album>(\.title, order: .forward)
     return FetchDescriptor(predicate: fetch, sortBy: [sort])
   }
 
@@ -54,4 +54,30 @@ private struct TestDynamicQueryView: View {
 #Preview(traits: .withSampleData) {
   TestDynamicQueryView()
 }
+
+#if os(iOS)
+@available(iOS 27.0, *)
+private struct SectionedResultsPreview: View {
+  @Query(sort: \Album.title, sectionBy: \Album.countryName)
+  private var results: SectionedResults<Album, String>
+
+  var body: some View {
+    List {
+      ForEach(results) { country in
+        Section(country.title) {
+          ForEach(country) { album in
+            Text(album.title)
+              .lineLimit(1)
+          }
+        }
+      }
+    }
+  }
+}
+
+@available(iOS 27.0, *)
+#Preview("Grouped by country", traits: .withSampleData) {
+  SectionedResultsPreview()
+}
+#endif
 #endif

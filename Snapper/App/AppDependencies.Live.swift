@@ -45,7 +45,7 @@ struct LiveDependencies: AppDependencies {
     searchViewModel = .init(logger: logger1, apiClient: apiClient, recognizer: imageRecognizer)
     detailViewModel = .init(logger: logger2, apiClient: apiClient)
     historyViewModel = .init(logger: logger3, context: modelContainer.mainContext)
-    locationCoordinator = .init(locator: locationProvider)
+    locationCoordinator = .init(locator: locationProvider, storeLocator: recordStoreLocator)
   }
 
   private static func initLogging() {

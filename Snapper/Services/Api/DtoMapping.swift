@@ -24,8 +24,7 @@ extension CountryDto {
 
 extension Album {
   convenience init(
-    dto: AlbumDetailResponseDto,
-    selectedAt: Date = .now,
+    dto: AlbumDetailResponseDto
   ) {
     self.init(
       id: UUID(),
@@ -45,18 +44,21 @@ extension Album {
       labels: dto.labels.unique(),
       // genres: dto.genres.unique(),
       barcodes: dto.barcodes.unique(),
-      selectedAt: selectedAt,
     )
   }
 }
 
+enum ArtistError: Error {
+  case noArtist
+}
+
 extension Artist {
-  convenience init?(
+  convenience init(
     dto: AlbumArtistDto
-  ) {
+  ) throws(ArtistError) {
     guard let id = dto.id else {
       Logger.current.warning("Received artist with no ID: \(dto)")
-      return nil
+      throw .noArtist
     }
 
     self.init(

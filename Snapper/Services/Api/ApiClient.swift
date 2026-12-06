@@ -129,7 +129,7 @@ struct StubApiClient: ApiClient {
   private let count: Int
 
   private var albums: [Album] {
-    let sortBy = SortDescriptor(\Album.selectedAt, order: .reverse)
+    let sortBy = SortDescriptor(\Album.title)
     let fetch = FetchDescriptor(sortBy: [sortBy])
     let albums = try? container.mainContext.fetch(fetch)
     return albums ?? []

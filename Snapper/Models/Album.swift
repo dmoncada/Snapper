@@ -35,13 +35,11 @@ final class Album: Identifiable {
 
   var barcodes: [String]
 
-  var selectedAt: Date
-
-  var latitude: Double?
-  var longitude: Double?
-  var locationStatusRaw: String?
-
-  var isFavorite: Bool = false
+  @Relationship(
+    // deleteRule: .cascade,
+    inverse: \Snap.album
+  )
+  var snaps: [Snap] = []
 
   @Relationship(
     deleteRule: .cascade,
@@ -65,7 +63,6 @@ final class Album: Identifiable {
     formats: [String],
     labels: [String],
     barcodes: [String],
-    selectedAt: Date,
   ) {
     self.id = id
     self.discogsId = discogsId
@@ -79,7 +76,6 @@ final class Album: Identifiable {
     self.formats = formats
     self.labels = labels
     self.barcodes = barcodes
-    self.selectedAt = selectedAt
   }
 }
 

@@ -1,49 +1,50 @@
 import SwiftUI
 
 struct AlbumClusterRow: View {
-  let album: Album
-
-  private let size: CGFloat = 48
+  let snap: Snap
 
   var body: some View {
     HStack(spacing: Spacing.sm) {
-      CachedImage(url: album.thumbnailUrl)
-        .scaledToFill()
-        .frame(width: size, height: size)
-        .roundedOutline(lineStyle: .clear)
+      CachedImage(url: snap.album.thumbnailUrl)
+        .asThumbnail(outline: .rect)
 
       VStack(alignment: .leading, spacing: Spacing.xs) {
         VStack(alignment: .leading, spacing: 0) {
-          Text(album.title)
+          Text(snap.album.title)
             .font(Typography.albumRow.title)
             .foregroundStyle(.themePrimary)
-            .lineLimit(1)
 
-          if let name = album.artist?.name {
+          if let name = snap.album.artist?.name {
             Text(name)
               .font(Typography.albumRow.artist)
               .foregroundStyle(.accent)
-              .lineLimit(1)
           }
         }
+        .lineLimit(1)
 
         HStack(spacing: Spacing.xs) {
           TimelineView(.everyMinute) { _ in
-            if Calendar.current.isDate(album.selectedAt, inSameDayAs: .now) {
-              Text(album.selectedAt, format: .relative(presentation: .named))
+            if Calendar.current.isDate(snap.capturedAt, inSameDayAs: .now) {
+              Text(snap.capturedAt, format: .relative(presentation: .named))
             } else {
-              Text(album.selectedAt, format: .dateTime.hour().minute())
+              Text(snap.capturedAt, format: .dateTime.hour().minute())
             }
           }
           .font(.gillSans(.caption))
           .foregroundStyle(.themeSecondary)
 
-          if album.isFavorite {
-            Image(systemName: "heart.fill")
-              .foregroundStyle(.accent)
-              .imageScale(.small)
-              .scaleEffect(0.75)
+          Group {
+            if snap.storePlaceId != nil {
+              Image(systemName: "storefront")
+            }
+
+            if snap.isFavorite {
+              Image(systemName: "heart.fill")
+            }
           }
+          .foregroundStyle(.accent)
+          .imageScale(.small)
+          .scaleEffect(0.75)
         }
       }
 
@@ -58,15 +59,16 @@ struct AlbumClusterRow: View {
 #if DEBUG
 import SwiftData
 
-#Preview(traits: .withSearchContext) {
-  @Previewable @Query(sort: \Album.selectedAt, order: .reverse) var albums: [Album]
+#Preview(traits: .withHistoryContext) {
+  @Previewable @Query(sort: \Snap.capturedAt, order: .reverse)
+  var snaps: [Snap]
 
-  if let album = albums.first {
+  if let snap = snaps.first {
     WithColorSchemes {
-      AlbumClusterRow(album: album)
+      AlbumClusterRow(snap: snap)
         .padding()
         .onAppear {
-          album.isFavorite = true
+          snap.isFavorite = true
         }
     }
   } else {

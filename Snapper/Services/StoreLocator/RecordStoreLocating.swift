@@ -3,11 +3,19 @@ import Foundation
 
 @MainActor
 protocol RecordStoreLocating {
+  func resolve(placeId: String) async throws -> RecordStoreCandidate?
+
   func locate(
     near location: CLLocation,
     within radius: Measurement<UnitLength>,
     limit: Int,
   ) async throws -> [RecordStoreCandidate]
+}
+
+extension RecordStoreLocating {
+  func resolve(placeId: String) async throws -> RecordStoreCandidate? {
+    nil
+  }
 }
 
 struct NullRecordStoreLocator: RecordStoreLocating {
@@ -34,7 +42,9 @@ struct FailRecordStoreLocator: RecordStoreLocating {
 }
 
 extension RecordStoreLocating where Self == NullRecordStoreLocator {
-  static var null: Self { Self() }
+  static var null: Self {
+    Self()
+  }
 }
 
 extension RecordStoreLocating where Self == FailRecordStoreLocator {

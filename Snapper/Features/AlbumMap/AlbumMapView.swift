@@ -6,12 +6,12 @@ struct AlbumMapView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.modelContext) private var context
 
-  @Query(sort: \Album.selectedAt, order: .reverse) private var albums: [Album]
+  @Query(sort: \Snap.capturedAt, order: .reverse) private var snaps: [Snap]
 
   @State private var model = AlbumMapViewModel()
   @State private var position: MapCameraPosition = .automatic
 
-  @State private var selectedAlbum: Album?
+  @State private var selectedSnap: Snap?
   @State private var selectedCluster: AlbumMapPin?
 
   var body: some View {
@@ -20,17 +20,17 @@ struct AlbumMapView: View {
         Map(position: $position) {
           ForEach(model.pins) { pin in
             Annotation(
-              pin.isCluster ? "Albums" : pin.albums[0].title,
+              pin.isCluster ? "Albums" : pin.snaps[0].album.title,
               coordinate: pin.coordinate,
               anchor: .bottom,
             ) {
               if pin.isCluster {
-                AlbumClusterPin(count: pin.albums.count) {
+                AlbumClusterPin(count: pin.snaps.count) {
                   selectedCluster = pin
                 }
-              } else if let album = pin.albums.first {
-                AlbumSinglePin(title: album.title, artist: album.artist?.name) {
-                  selectedAlbum = album
+              } else if let snap = pin.snaps.first {
+                AlbumSinglePin(title: snap.album.title, artist: snap.album.artist?.name) {
+                  selectedSnap = snap
                 }
               }
             }
@@ -40,7 +40,7 @@ struct AlbumMapView: View {
         .onMapCameraChange(frequency: .onEnd) { _ in
           refreshPins(using: proxy)
         }
-        .onChange(of: albums.map(AlbumMapLocationSnapshot.init)) { _, _ in
+        .onChange(of: snaps.map(AlbumMapLocationSnapshot.init)) { _, _ in
           refreshPins(using: proxy)
         }
         .onAppear {
@@ -49,13 +49,13 @@ struct AlbumMapView: View {
         }
         .mapControlVisibility(.hidden)
         .overlay {
-          if albums.isEmpty {
+          if snaps.isEmpty {
             ContentUnavailableView(
               "No albums yet",
               systemImage: "map",
               description: Text("Albums with captured locations will appear here."),
             )
-          } else if albums.allSatisfy({ $0.mapCoordinate == nil }) {
+          } else if snaps.allSatisfy({ $0.mapCoordinate == nil }) {
             ContentUnavailableView(
               "No album locations",
               systemImage: "location.slash",
@@ -64,7 +64,7 @@ struct AlbumMapView: View {
           }
         }
         .toolbar {
-          let disabled = albums.allSatisfy { $0.mapCoordinate == nil }
+          let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
 
           ToolbarItem(placement: .topBarTrailing) {
             Button("Show All", systemImage: "arrow.up.left.and.arrow.down.right") {
@@ -85,19 +85,19 @@ struct AlbumMapView: View {
         .sheet(item: $selectedCluster) { pin in
           AlbumClusterSheet(pin: pin)
         }
-        .sheet(item: $selectedAlbum) { album in
-          AlbumDetailSheet(album: album)
+        .sheet(item: $selectedSnap) { snap in
+          AlbumDetailSheet(snap: snap)
         }
       }
     }
   }
 
   private func refreshPins(using proxy: MapProxy) {
-    model.updatePins(for: albums) { proxy.convert($0, to: .local) }
+    model.updatePins(for: snaps) { proxy.convert($0, to: .local) }
   }
 
   private func centerOnLatest() {
-    guard let coordinate = albums.lazy.compactMap(\.mapCoordinate).first
+    guard let coordinate = snaps.lazy.compactMap(\.mapCoordinate).first
     else { return }
 
     position = .region(
@@ -110,7 +110,7 @@ struct AlbumMapView: View {
   }
 
   private func showAll() {
-    let coordinates = albums.compactMap(\.mapCoordinate)
+    let coordinates = snaps.compactMap(\.mapCoordinate)
     guard let first = coordinates.first else { return }
 
     var rect = MKMapRect(
@@ -146,14 +146,14 @@ private struct AlbumMapLocationSnapshot: Equatable {
   let latitude: Double?
   let longitude: Double?
 
-  init(_ album: Album) {
-    id = album.id
-    latitude = album.latitude
-    longitude = album.longitude
+  init(_ snap: Snap) {
+    id = snap.id
+    latitude = snap.latitude
+    longitude = snap.longitude
   }
 }
 
-extension Album {
+extension Snap {
   var mapCoordinate: CLLocationCoordinate2D? {
     guard
       let latitude,
@@ -176,38 +176,36 @@ extension Album {
 private struct AlbumClusterSheet: View {
   let pin: AlbumMapPin
 
-  @State private var selectedAlbum: Album?
+  @State private var selectedSnap: Snap?
 
   private var resource: LocalizedStringResource {
-    .spatialClusterSheetTitle(count: pin.albums.count)
+    .spatialClusterSheetTitle(count: pin.snaps.count)
   }
 
   var body: some View {
     NavigationStack {
-      AlbumClusterView(albums: pin.albums) { album in
-        selectedAlbum = album
+      AlbumClusterView(snaps: pin.snaps) { snap in
+        selectedSnap = snap
       }
-      .sheet(item: $selectedAlbum) { album in
-        AlbumDetailSheet(album: album)
+      .sheet(item: $selectedSnap) { snap in
+        AlbumDetailSheet(snap: snap)
       }
-      .presentationDetents([
-        pin.albums.count <= 4
-          ? .medium
-          : .large
-      ])
       .navigationTitle(resource)
       .navigationBarTitleDisplayMode(.inline)
+      .withNavigationBarAppearance()
       .withCloseButton()
     }
+    .presentationDetents([.large])
+    .withSheetBackgroundMaterial()
   }
 }
 
 private struct AlbumDetailSheet: View {
-  let album: Album
+  let snap: Snap
 
   var body: some View {
     NavigationStack {
-      AlbumDetailView(album: album)
+      AlbumDetailView(snap: snap)
         .presentationDetents([.large])
         .withCloseButton()
     }
@@ -215,10 +213,13 @@ private struct AlbumDetailSheet: View {
 }
 
 #if DEBUG
-#Preview(
-  "Cluster",
-  traits: .withHistoryContext(kind: .resetDates(to: .now.subtracting(.days(1)))),
-) {
+#Preview("One", traits: .withHistoryContext(kind: .limit(1))) {
+  AlbumMapView()
+}
+#Preview("Few", traits: .withHistoryContext(kind: .limit(4))) {
+  AlbumMapView()
+}
+#Preview("Many", traits: .withHistoryContext(kind: .resetDates(to: .now.subtracting(.days(1))))) {
   AlbumMapView()
 }
 #endif

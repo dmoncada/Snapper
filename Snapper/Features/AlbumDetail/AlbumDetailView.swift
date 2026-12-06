@@ -3,18 +3,21 @@ import SwiftUI
 
 struct AlbumDetailView: View {
   let album: Album
-  let showMetadata: Bool
 
-  init(
-    album: Album,
-    showMetadata: Bool = true,
-  ) {
+  private let snap: Snap?
+
+  init(album: Album) {
     self.album = album
-    self.showMetadata = showMetadata
+    snap = nil
+  }
+
+  init(snap: Snap) {
+    album = snap.album
+    self.snap = snap
   }
 
   var body: some View {
-    AlbumDetailScrollView(album: album, showMetadata: showMetadata)
+    AlbumDetailScrollView(album: album, snap: snap)
       .withAlbumDetailLifecycle(album: album)
       .withFullBackground()
   }
@@ -40,16 +43,9 @@ struct AlbumHero: View {
 
 struct AlbumHeaderSection: View {
   let album: Album
-  let showFavorite: Bool
-
-  init(album: Album, showFavorite: Bool = true) {
-    self.album = album
-    self.showFavorite = showFavorite
-  }
+  let snap: Snap?
 
   var body: some View {
-    @Bindable var album = album
-
     VStack(spacing: Spacing.md) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -66,11 +62,13 @@ struct AlbumHeaderSection: View {
 
         Spacer()
 
-        Toggle(.toolsFavorite, isOn: $album.isFavorite)
-          .toggleStyle(.favoriteIcon)
-          .foregroundStyle(.accent)
-          .disabled(showFavorite == false)
-          .opacity(showFavorite ? 1 : 0)
+        if let snap {
+          @Bindable var snap = snap
+
+          Toggle(.toolsFavorite, isOn: $snap.isFavorite)
+            .toggleStyle(.favoriteIcon)
+            .foregroundStyle(.accent)
+        }
       }
 
       AlbumGenresSection(genres: album.genres)
@@ -91,7 +89,9 @@ private struct AlbumGenresSection: View {
   @Environment(\.locale) private var locale
 
   init(genres: [Genre]) {
-    self.genres = genres.compactMap { AlbumGenre(rawValue: $0.name) }
+    self.genres = genres.compactMap {
+      .init(rawValue: $0.name)
+    }
   }
 
   private let genres: [AlbumGenre]
@@ -111,12 +111,7 @@ struct AlbumDetailSection: View {
   @Environment(\.locale) private var locale
 
   let album: Album
-  let showDate: Bool
-
-  init(album: Album, showDate: Bool = true) {
-    self.album = album
-    self.showDate = showDate
-  }
+  let capturedAt: Date?
 
   var body: some View {
     ThemeSection {
@@ -136,18 +131,18 @@ struct AlbumDetailSection: View {
           LabeledContent(.Detail.labelsCountry, value: country ?? countryName)
         }
 
-        if showDate {
+        if let capturedAt {
           LabeledContent(.Detail.labelsRecognized) {
             VStack(alignment: .trailing, spacing: Spacing.xs) {
               TimelineView(.everyMinute) { _ in
-                Text(album.selectedAt, format: .relative(presentation: .numeric))
+                Text(capturedAt, format: .relative(presentation: .numeric))
               }
-              Text(album.selectedAt, format: Date.FormatStyle.abbreviated)
+              Text(capturedAt, format: Date.FormatStyle.abbreviated)
             }
           }
         }
       }
-      .labeledContentStyle(.withThemeFont(.firstTextBaseline))
+      .labeledContentStyle(.withThemeFont(alignment: .firstTextBaseline))
     }
   }
 }
@@ -200,12 +195,10 @@ private struct AlbumTrackSectionFooter: View {
   let musicUrl: URL?
 
   var body: some View {
-    VStack(alignment: .leading) {
+    VStack(alignment: .leading, spacing: Spacing.md) {
       Text(.Detail.sectionsTracksFooter)
 
       if let musicUrl {
-        Spacer()
-
         Link(destination: musicUrl) {
           Image(.appleMusicBadge)
             .resizable()
@@ -265,20 +258,20 @@ import SwiftUI
 private struct TestAlbumDetailView: View {
   @Environment(\.apiClient) private var apiClient
 
-  @Query(sort: \Album.selectedAt, order: .reverse)
-  private var albums: [Album]
+  @Query(sort: \Snap.capturedAt, order: .reverse)
+  private var snaps: [Snap]
 
   @State private var selectedIndex = 0
 
-  private var selectedAlbum: Album? {
-    if albums.isEmpty { return nil }
-    return albums[selectedIndex % albums.count]
+  private var selectedSnap: Snap? {
+    if snaps.isEmpty { return nil }
+    return snaps[selectedIndex % snaps.count]
   }
 
   var body: some View {
     Group {
-      if let album = selectedAlbum {
-        AlbumDetailView(album: album)
+      if let snap = selectedSnap {
+        AlbumDetailView(snap: snap)
       } else {
         ProgressView()
       }
@@ -286,28 +279,28 @@ private struct TestAlbumDetailView: View {
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
         Button("Prev", systemImage: "chevron.left", action: selectPrev)
-          .disabled(albums.count < 2)
+          .disabled(snaps.count < 2)
       }
 
       ToolbarItem(placement: .principal) {
-        Text("Album \(selectedIndex + 1) of \(albums.count)")
+        Text("Album \(selectedIndex + 1) of \(snaps.count)")
       }
 
       ToolbarItem(placement: .topBarTrailing) {
         Button("Next", systemImage: "chevron.right", action: selectNext)
-          .disabled(albums.count < 2)
+          .disabled(snaps.count < 2)
       }
     }
   }
 
   private func selectPrev() {
-    if albums.isEmpty { return }
-    selectedIndex = (selectedIndex - 1 + albums.count) % albums.count
+    if snaps.isEmpty { return }
+    selectedIndex = (selectedIndex - 1 + snaps.count) % snaps.count
   }
 
   private func selectNext() {
-    if albums.isEmpty { return }
-    selectedIndex = (selectedIndex + 1) % albums.count
+    if snaps.isEmpty { return }
+    selectedIndex = (selectedIndex + 1) % snaps.count
   }
 }
 

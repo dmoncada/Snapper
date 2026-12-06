@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct Pressable: ViewModifier {
+struct PressedScaleModifier: ViewModifier {
   let isPressed: Bool
   let scale: CGFloat
 
@@ -26,7 +26,7 @@ struct PressedScaleButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .modifier(
-        Pressable(
+        PressedScaleModifier(
           isPressed: configuration.isPressed,
           scale: scale,
         )
@@ -55,11 +55,11 @@ struct ThemeButonLabelStyle: LabelStyle {
     .padding(.vertical, Padding.xl)
     .frame(maxWidth: .infinity)
     .font(Typography.buttonBody)
-    .imageScale(.small)
     .foregroundStyle(.themePrimary)
     .background(.themeSurface2)
     .clipShape(.rect(cornerRadius: Radius.sm))
     .contentShape(.rect)
+    .imageScale(.small)
   }
 }
 
@@ -74,16 +74,21 @@ struct ThemeButtonStyle: ButtonStyle {
     configuration.label
       .labelStyle(ThemeButonLabelStyle())
       .modifier(
-        Pressable(
+        PressedScaleModifier(
           isPressed: configuration.isPressed,
           scale: scale,
         )
       )
+      .sensoryFeedback(.selection, trigger: configuration.isPressed) { _, isPressed in
+        isPressed
+      }
   }
 }
 
 extension ButtonStyle where Self == ThemeButtonStyle {
-  static var theme: Self { Self() }
+  static var theme: Self {
+    Self()
+  }
 }
 
 #if DEBUG

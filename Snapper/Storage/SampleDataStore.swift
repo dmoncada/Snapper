@@ -22,26 +22,12 @@ enum SampleDataStore {
 
     var file = try SampleDataLoader.importData(named: name)
 
-    file.albums = Array(
+    file.snaps = Array(
       file
-        .albums
-        .sorted { $0.selectedAt > $1.selectedAt }
+        .snaps
+        .sorted { $0.capturedAt > $1.capturedAt }
         .prefix(min(limit, 10))
     )
-
-    for index in file.albums.indices {
-      let discogsId = file.albums[index].discogsId
-      let artworkUrl = URL(string: "assets:///Album-\(discogsId)")
-
-      guard let artworkUrl else { throw URLError(.badURL) }
-
-      if file.albums[index].thumbnailUrl?.scheme != "assets" {
-        file.albums[index].thumbnailUrl = artworkUrl
-      }
-      if file.albums[index].coverImageUrl?.scheme != "assets" {
-        file.albums[index].coverImageUrl = artworkUrl
-      }
-    }
 
     try SampleDataLoader.insert(
       file,
