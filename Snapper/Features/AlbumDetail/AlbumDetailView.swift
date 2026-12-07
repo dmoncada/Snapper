@@ -35,7 +35,7 @@ struct AlbumHero: View {
   var body: some View {
     CachedImage(url: url)
       .scaledToFill()
-      .frame(maxWidth: .infinity)
+      .frame(minWidth: 0, maxWidth: .infinity)
       .frame(height: height)
       .clipped()
   }
