@@ -30,7 +30,7 @@ struct TitleAndIconBadgeToggleStyle: ToggleStyle {
       styled(configuration.label)
         .environment(\.isActive, configuration.isOn)
         .padding(scaledPadding)
-        .font(Typography.badge.for(controlSize))
+        .font(Typography.Badge.for(controlSize))
         .foregroundStyle(appearance.text)
         .background {
           RoundedRectangle(cornerRadius: Radius.badge)
@@ -212,7 +212,7 @@ extension ToggleStyle where Self == TitleAndIconBadgeToggleStyle {
   @Previewable @State var isOn3 = false
   @Previewable @State var isOn4 = false
 
-  WithColorSchemes(axis: .horizontal) {
+  WithColorSchemes {
     VStack(spacing: 12) {
       Toggle("Expand lead", systemImage: "arrow.left", isOn: $isOn1)
         .toggleStyle(.titleAndIconBadge)
@@ -244,6 +244,7 @@ extension ToggleStyle where Self == TitleAndIconBadgeToggleStyle {
         )
         .controlSize(.large)
     }
+    .frame(maxWidth: .infinity)
     .imageScale(.small)
     .padding()
   }

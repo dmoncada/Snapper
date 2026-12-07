@@ -16,10 +16,10 @@ struct SchemeSelectionView: View {
                 .foregroundStyle(.accent)
                 .bold()
             }
+            .contentShape(.rect)
           }
           .buttonStyle(.plain)
         }
-        .font(.gillSans(.body))
       }
     }
     .formStyle(.custom)

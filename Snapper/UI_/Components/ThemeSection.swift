@@ -34,6 +34,7 @@ struct ThemeSection<Content: View>: View {
                 row
                   .frame(minHeight: 24)
                   .padding(.vertical, Padding.lg)
+                  .font(Typography.Content.body)
                   .foregroundStyle(
                     isActive ? .accent : .themePrimary,
                     isActive ? .accent : .themeSecondary,

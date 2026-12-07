@@ -48,6 +48,12 @@
 	<string>$(SNAPPER_API_BASE_URL)</string>
 	<key>UIAppFonts</key>
 	<array>
+		<string>ApfelGrotezk-Regular.otf</string>
+		<string>ApfelGrotezk-Mittel.otf</string>
+		<string>ApfelGrotezk-Fett.otf</string>
+		<string>ApfelGrotezk-Satt.otf</string>
+		<string>ApfelGrotezk-Brukt.otf</string>
+
 		<string>ZillaSlab-Regular.ttf</string>
 		<string>ZillaSlab-Italic.ttf</string>
 		<string>ZillaSlab-Bold.ttf</string>

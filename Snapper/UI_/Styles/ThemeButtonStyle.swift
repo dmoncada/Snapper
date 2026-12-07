@@ -54,7 +54,7 @@ struct ThemeButonLabelStyle: LabelStyle {
     }
     .padding(.vertical, Padding.xl)
     .frame(maxWidth: .infinity)
-    .font(Typography.buttonBody)
+    .font(Typography.Button.label)
     .foregroundStyle(.themePrimary)
     .background(.themeSurface2)
     .clipShape(.rect(cornerRadius: Radius.sm))

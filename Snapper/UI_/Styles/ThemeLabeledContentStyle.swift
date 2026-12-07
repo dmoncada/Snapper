@@ -6,14 +6,14 @@ struct ThemeLabeledContentStyle: LabeledContentStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(alignment: alignment) {
       configuration.label
-        .font(Typography.labelBody)
+        .font(Typography.Content.body)
         .foregroundStyle(.primary)
         .multilineTextAlignment(.leading)
 
       Spacer()
 
       configuration.content
-        .font(Typography.labelBody)
+        .font(Typography.Content.body)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.trailing)
     }

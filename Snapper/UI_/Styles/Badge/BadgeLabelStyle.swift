@@ -46,7 +46,7 @@ struct BadgeLabelStyle<
       }
     }
     .padding(scaledPadding)
-    .font(Typography.badge.for(controlSize))
+    .font(Typography.Badge.for(controlSize))
     .background {
       RoundedRectangle(cornerRadius: Radius.badge)
         .fill(fillStyle)
@@ -100,7 +100,7 @@ where
 
 #if DEBUG
 #Preview {
-  WithColorSchemes(axis: .horizontal) {
+  WithColorSchemes {
     VStack {
       Label("Label", systemImage: "checkmark")
         .labelStyle(.badge)
@@ -127,6 +127,7 @@ where
         .controlSize(.extraLarge)
         .imageScale(.small)
     }
+    .frame(maxWidth: .infinity)
     .padding()
   }
 }

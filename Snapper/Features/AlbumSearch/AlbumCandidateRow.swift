@@ -14,11 +14,11 @@ struct AlbumCandidateRow: View {
 
       VStack(alignment: .leading, spacing: 0) {
         Text(album.title)
-          .font(Typography.albumRow.title)
+          .font(Typography.Album.heading.level1)
           .foregroundStyle(.themePrimary)
 
         Text(album.artist)
-          .font(Typography.albumRow.artist)
+          .font(Typography.Album.heading.level2)
           .foregroundStyle(.accent)
       }
       .frame(

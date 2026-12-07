@@ -8,7 +8,7 @@ struct AlbumClusterPin: View {
     Button(action: action) {
       Text(count, format: .number)
         .padding(Padding.xl)
-        .font(.gillSans(.headline))
+        .font(Typography.Content.body.weight(.medium))
         .foregroundStyle(.themeOffWhite)
         .background(.tint, in: .circle)
     }
@@ -18,7 +18,20 @@ struct AlbumClusterPin: View {
 
 #if DEBUG
 #Preview {
-  AlbumClusterPin(count: 5) {}
-    .padding()
+  let columns = Array(
+    repeating: GridItem(.flexible()),
+    count: 3,
+  )
+
+  LazyVGrid(columns: columns) {
+    ForEach(1 ... 9, id: \.self) { count in
+      AlbumClusterPin(count: count) {}
+    }
+
+    Color.clear
+    AlbumClusterPin(count: 0) {}
+    Color.clear
+  }
+  .frame(maxWidth: 200)
 }
 #endif

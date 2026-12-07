@@ -60,7 +60,7 @@ private struct SettingsView: View {
               VStack(alignment: .leading) {
                 Text("Open first barcode result")
                 Text("Show details right after scanning barcode")
-                  .font(.gillSans(.subheadline))
+                  .font(Typography.Content.caption)
                   .foregroundStyle(.secondary)
               }
             }
@@ -68,12 +68,11 @@ private struct SettingsView: View {
               VStack(alignment: .leading) {
                 Text("Auto link to nearby store")
                 Text("Associate with the closest record store")
-                  .font(.gillSans(.subheadline))
+                  .font(Typography.Content.caption)
                   .foregroundStyle(.secondary)
               }
             }
           }
-          .font(.gillSans(.body))
         }
       }
 
@@ -103,7 +102,7 @@ private struct SettingsView: View {
         Text("Made for the ❤️ of 🎵 in 🇲🇽")
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .font(.zillaSlab(.footnote))
+      .font(Typography.Section.footer)
       .foregroundStyle(.secondary)
     }
     .formStyle(.custom)
@@ -125,7 +124,6 @@ private struct SettingsView: View {
       LabeledContent(title) {
         Image(systemName: "chevron.right")
       }
-      .font(.gillSans(.body))
     }
   }
 
@@ -137,7 +135,6 @@ private struct SettingsView: View {
       LabeledContent(title) {
         Image(systemName: "arrow.up.right")
       }
-      .font(.gillSans(.body))
     }
   }
 }
@@ -155,7 +152,7 @@ struct CustomFormStyle: FormStyle {
       )
       .padding(Padding.xl)
     }
-    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+    // .scrollBounceBehavior(.basedOnSize, axes: .vertical)
   }
 }
 

@@ -24,23 +24,37 @@ struct AlbumClusterView: View {
                 Button {
                   onSelect(snap)
                 } label: {
-                  AlbumClusterRow(snap: snap)
+                  AlbumClusterRow(snap: snap, cutoff: dateCutoff)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
               }
             } header: {
-              Text(group.formattedDate(cutoff: dateCutoff))
+              Text(group.date.formatted(for: dateCutoff))
             }
           }
         }
       }
       .padding(Padding.xl)
     }
-    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+    // .scrollBounceBehavior(.basedOnSize, axes: .vertical)
     .scrollContentBackground(.hidden)
     .scrollIndicators(.hidden)
     .scrollClipDisabled()
+  }
+}
+
+extension Date {
+  fileprivate func formatted(for cutoff: Date) -> String {
+    let label: String
+
+    if cutoff < self {
+      label = formatted(Date.RelativeFormatStyle(allowedFields: [.day], presentation: .named))
+    } else {
+      label = formatted(date: .long, time: .omitted)
+    }
+
+    return label.capitalizingFirstLetter()
   }
 }
 
@@ -49,28 +63,6 @@ private struct AlbumDateGroup: Identifiable {
   let snaps: [Snap]
 
   var id: Date { date }
-}
-
-extension AlbumDateGroup {
-  func formattedDate(
-    cutoff: Date = .now.subtracting(.weeks(1))
-  ) -> String {
-    let label: String
-
-    if cutoff < date {
-      label = date.formatted(Date.RelativeFormatStyle(allowedFields: [.day], presentation: .named))
-    } else {
-      label = date.formatted(date: .long, time: .omitted)
-    }
-
-    return label.capitalizingFirstLetter()
-  }
-}
-
-extension String {
-  func capitalizingFirstLetter() -> String {
-    prefix(1).capitalized + dropFirst()
-  }
 }
 
 extension AlbumDateGroup {
@@ -144,16 +136,13 @@ private struct TestAlbumClusterSheet: View {
           .navigationTitle("Albums")
           .withCloseButton()
       }
-      .presentationDetents([.medium, .large])
+      .presentationDetents([.large])
       .withSheetBackgroundMaterial()
     }
   }
 }
 
-#Preview("Grouped by date", traits: .withHistoryContext) {
-  TestAlbumClusterView()
-}
-#Preview("With dates reset", traits: .withHistoryContext(kind: .resetDates(to: .now))) {
+#Preview("Grouped by date", traits: .withHistoryContext(kind: .resetDates(to: .now))) {
   TestAlbumClusterView()
 }
 #Preview("Sheet", traits: .withHistoryContext(kind: .resetDates(to: .now.subtracting(.days(1))))) {

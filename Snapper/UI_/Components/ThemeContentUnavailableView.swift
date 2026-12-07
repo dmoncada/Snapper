@@ -46,19 +46,18 @@ enum ThemeContentUnavailableView {
   ) -> some View {
     ContentUnavailableView {
       Label(title, systemImage: systemImage)
-        .font(.zillaSlab(.title2).bold())
-        .foregroundStyle(.primary)
+        .font(Typography.Unavailable.content.level1)
     } description: {
       description
-        .font(.gillSans(.title3))
-        .foregroundStyle(.secondary)
+        .font(Typography.Unavailable.content.level2)
+        .foregroundStyle(.themeSecondary)
     } actions: {
       actions()
         .labelStyle(.badge(appearance: .highlighted))
     }
     .foregroundStyle(
       .themePrimary,
-      .accent,
+      .accent.secondary,
     )
   }
 }

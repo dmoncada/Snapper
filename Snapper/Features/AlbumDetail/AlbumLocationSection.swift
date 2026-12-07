@@ -34,11 +34,11 @@ struct AlbumLocationSection: View {
       } label: {
         VStack(alignment: .leading, spacing: 0) {
           Text(.Detail.sectionsLocationHeader)
-            .font(.zillaSlab(.headline).bold())
+            .font(Typography.Section.header.level1)
 
           if let locationName {
             Text(.Detail.sectionsLocationCaption(locationName: locationName))
-              .font(.gillSans(.caption))
+              .font(Typography.Section.header.level2)
           }
         }
       }

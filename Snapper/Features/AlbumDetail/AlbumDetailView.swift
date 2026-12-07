@@ -50,12 +50,12 @@ struct AlbumHeaderSection: View {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xs) {
           Text(album.title)
-            .font(Typography.albumDetail.title)
+            .font(Typography.Album.largeHeading.level1)
             .foregroundStyle(.themePrimary)
 
           if let name = album.artist?.displayName {
             Text(name)
-              .font(Typography.albumDetail.artist)
+              .font(Typography.Album.largeHeading.level2)
               .foregroundStyle(.accent)
           }
         }

@@ -43,7 +43,7 @@ struct AlbumWikipediaSection: View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       DisclosureGroup(isExpanded: $isExpanded) {
         Text(attributedExtract)
-          .font(.zillaSlab(.callout))
+          .font(Typography.Content.body)
           .lineLimit(4)
           .padding(12)
       } label: {
@@ -56,10 +56,10 @@ struct AlbumWikipediaSection: View {
 
           VStack(alignment: .leading, spacing: 0) {
             Text(title)
-              .font(.zillaSlab(.headline).bold())
+              .font(Typography.Section.header.level1)
 
             Text(.Detail.sectionsWikiCaption)
-              .font(.gillSans(.caption))
+              .font(Typography.Section.header.level2)
           }
         }
       }
@@ -69,7 +69,7 @@ struct AlbumWikipediaSection: View {
         Link(destination: url) {
           Label(.Detail.sectionsWikiLink, systemImage: "arrow.up.right")
             .padding(.leading, 12)
-            .font(.zillaSlab(.caption))
+            .font(Typography.Section.footer)
             .foregroundStyle(.themeSecondary)
             .labelStyle(.trailingIcon)
             .imageScale(.small)

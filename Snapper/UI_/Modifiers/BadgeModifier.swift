@@ -8,7 +8,7 @@ struct BadgeModifier: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(scaledPadding)
-      .font(Typography.badge.for(controlSize))
+      .font(Typography.Badge.for(controlSize))
       .foregroundStyle(.primary)
       .background {
         RoundedRectangle(cornerRadius: Radius.badge)
@@ -48,7 +48,7 @@ extension View {
 
 #if DEBUG
 #Preview {
-  WithColorSchemes(axis: .horizontal) {
+  WithColorSchemes {
     VStack {
       Text("Mini")
         .badgeStyle()
@@ -64,6 +64,7 @@ extension View {
         .badgeStyle(appearance: .highlighted)
         .controlSize(.extraLarge)
     }
+    .frame(maxWidth: .infinity)
     .padding()
   }
 }

@@ -51,12 +51,12 @@ struct AlbumSelectableCard: View {
 
         VStack(alignment: .leading) {
           Text(snap.album.title)
-            .font(Typography.albumRow.title)
+            .font(Typography.Album.heading.level1)
             .foregroundStyle(.themePrimary)
 
           if let name = snap.album.artist?.name {
             Text(name)
-              .font(Typography.albumRow.artist)
+              .font(Typography.Album.heading.level2)
               .foregroundStyle(.accent)
           }
         }

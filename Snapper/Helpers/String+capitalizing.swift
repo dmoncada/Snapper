@@ -1,0 +1,7 @@
+import Foundation
+
+extension String {
+  func capitalizingFirstLetter() -> String {
+    prefix(1).capitalized + dropFirst()
+  }
+}

@@ -17,16 +17,11 @@ struct NearbyRecordStoresView: View {
     let linkedId = snap.storePlaceId
     let candidates = vm.candidates
 
-    // place id available:
-    // - place id <- "spin cycle" <=> c1
-    // - location <- [x.xxx, y.yyy]
-    // - candidates <- [c1, c2, c3, ... , c10]
-
     VStack(alignment: .leading, spacing: Spacing.xs) {
       if linkedId != nil || !candidates.isEmpty {
         HStack(spacing: Spacing.sm) {
           Text(.Detail.sectionsLocationNearby)
-            .font(.gillSans(.caption))
+            .font(Typography.Content.caption)
 
           ScrollView(.horizontal) {
             HStack(spacing: Spacing.xs) {
@@ -84,7 +79,7 @@ struct NearbyRecordStoresView: View {
         EmptyView()
       }
     }
-    .font(.gillSans(.caption))
+    .font(Typography.Content.caption)
     .controlSize(.small)
     .task(id: searchAttempt) {
       await vm.locate(

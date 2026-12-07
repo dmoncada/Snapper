@@ -1,7 +1,16 @@
 import SwiftUI
 
 struct AlbumClusterRow: View {
-  let snap: Snap
+  private let snap: Snap
+  private let cutoff: Date
+
+  init(
+    snap: Snap,
+    cutoff: Date = .now.subtracting(.weeks(1)),
+  ) {
+    self.snap = snap
+    self.cutoff = cutoff
+  }
 
   var body: some View {
     HStack(spacing: Spacing.sm) {
@@ -11,12 +20,12 @@ struct AlbumClusterRow: View {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         VStack(alignment: .leading, spacing: 0) {
           Text(snap.album.title)
-            .font(Typography.albumRow.title)
+            .font(Typography.Album.heading.level1)
             .foregroundStyle(.themePrimary)
 
           if let name = snap.album.artist?.name {
             Text(name)
-              .font(Typography.albumRow.artist)
+              .font(Typography.Album.heading.level2)
               .foregroundStyle(.accent)
           }
         }
@@ -24,13 +33,9 @@ struct AlbumClusterRow: View {
 
         HStack(spacing: Spacing.xs) {
           TimelineView(.everyMinute) { _ in
-            if Calendar.current.isDate(snap.capturedAt, inSameDayAs: .now) {
-              Text(snap.capturedAt, format: .relative(presentation: .named))
-            } else {
-              Text(snap.capturedAt, format: .dateTime.hour().minute())
-            }
+            Text(snap.capturedAt.formatted(for: cutoff))
           }
-          .font(.gillSans(.caption))
+          .font(Typography.Content.caption)
           .foregroundStyle(.themeSecondary)
 
           Group {
@@ -56,10 +61,27 @@ struct AlbumClusterRow: View {
   }
 }
 
+extension Date {
+  fileprivate func formatted(for cutoff: Date) -> String {
+    let label: String
+    let calendar: Calendar = .current
+
+    if calendar.isDateInToday(self) {
+      label = formatted(Date.RelativeFormatStyle(presentation: .named))
+    } else if cutoff < self {
+      label = formatted(Date.FormatStyle().month(.abbreviated).day().hour().minute())
+    } else {
+      label = formatted(date: .omitted, time: .shortened)
+    }
+
+    return label.capitalizingFirstLetter()
+  }
+}
+
 #if DEBUG
 import SwiftData
 
-#Preview(traits: .withHistoryContext) {
+#Preview(traits: .withHistoryContext(kind: .resetDates(to: .now.subtracting(.days(1))))) {
   @Previewable @Query(sort: \Snap.capturedAt, order: .reverse)
   var snaps: [Snap]
 

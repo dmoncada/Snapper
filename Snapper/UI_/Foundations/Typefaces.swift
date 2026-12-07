@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum CustomFont: String, CaseIterable, Identifiable {
+  case apfelGrotezkRegular = "ApfelGrotezk-Regular"
+
   case zillaSlabRegular = "ZillaSlab-Regular"
   case zillaSlabItalic = "ZillaSlab-Italic"
   case zillaSlabBold = "ZillaSlab-Bold"
@@ -83,8 +85,8 @@ extension Font {
 }
 
 extension Font {
-  static func gillSans(_ textStyle: Font.TextStyle) -> Font {
-    .custom("Gill Sans", textStyle)
+  static func apfelGrotezk(_ textStyle: Font.TextStyle) -> Font {
+    .custom(.apfelGrotezkRegular, textStyle)
   }
 
   static func zillaSlab(_ textStyle: Font.TextStyle) -> Font {
@@ -110,57 +112,121 @@ private func installedFontNames(matching queries: [String]) -> [String] {
 }
 
 private struct InstalledFontsList: View {
-  private let fontNames = installedFontNames(matching: CustomFont.allCases.map(\.id))
+  init(filters: [String] = []) {
+    self.filters = filters
+  }
+
+  private let filters: [String]
+
+  @State private var searchText = ""
+
+  private var typefaces: [String] {
+    installedFontNames(matching: filters)
+  }
+
+  private var filtered: [String] {
+    if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      return typefaces
+    }
+
+    return typefaces.filter {
+      $0.localizedStandardContains(searchText)
+    }
+  }
 
   var body: some View {
-    List(fontNames, id: \.self) { name in
-      Text(name)
-        .font(.custom(name, size: 32, relativeTo: .title))
-        .minimumScaleFactor(0.3)
+    let typefaces = filtered
+
+    NavigationStack {
+      List(typefaces, id: \.self) { name in
+        Text(name)
+          .font(.custom(name, size: 32, relativeTo: .title))
+          .lineLimit(1)
+      }
+      .navigationTitle("Typefaces")
+      .navigationSubtitle("\(typefaces.count) typefaces")
+      .searchable(text: $searchText)
     }
   }
 }
 
 private struct FontSpecimenView: View {
-  var body: some View {
-    List(CustomFont.allCases) { font in
-      VStack(alignment: .leading) {
-        Text("MusicSnap")
-          .font(.custom(font, .title))
-        Text(font.id)
-          .font(.caption)
-          .foregroundStyle(.blue.mix(with: .black, by: 0.125))
+  private enum Typeface: String, CaseIterable, Identifiable {
+    case apfel = "Apfel"
+    case zilla = "Zilla Slab"
+
+    var id: String { rawValue }
+
+    var font: CustomFont {
+      switch self {
+      case .apfel: .apfelGrotezkRegular
+      case .dm: .dmSansRegular
+      case .zilla: .zillaSlabRegular
       }
+    }
+  }
+
+  @State private var selection: Typeface = .zilla
+
+  private let specimen = "Whereas recognition of the inherent dignity"
+
+  var body: some View {
+    NavigationStack {
+      List {
+        let font = selection.font
+
+        text(
+          .custom(font, .title),
+          caption: "\(selection.id)",
+        )
+        text(
+          .custom(font, .title).italic(),
+          caption: "\(selection.id) Italic",
+        )
+        text(
+          .custom(font, .title).bold(),
+          caption: "\(selection.id) Bold",
+        )
+        text(
+          .custom(font, .title).bold().italic(),
+          caption: "\(selection.id) Bold Italic",
+        )
+      }
+      .navigationTitle("Specimens")
+      .toolbar {
+        ToolbarItem(placement: .automatic) {
+          Picker("Typeface", selection: $selection) {
+            ForEach(Typeface.allCases) { typeface in
+              Text(typeface.rawValue)
+                .tag(typeface)
+            }
+          }
+          .pickerStyle(.menu)
+        }
+      }
+    }
+  }
+
+  private func text(_ font: Font, caption: String) -> some View {
+    VStack(alignment: .leading) {
+      Text(specimen)
+        .font(font)
+        .lineLimit(1)
+
+      Text(caption)
+        .font(.caption)
+        .foregroundStyle(.blue)
     }
   }
 }
 
-#Preview("Installed") {
+#Preview("Installed", traits: .landscapeLeft) {
   InstalledFontsList()
 }
-
+#Preview("Custom") {
+  InstalledFontsList(filters: CustomFont.allCases.map(\.id))
+}
 #Preview("Specimens") {
   FontSpecimenView()
-}
-
-#Preview("Zilla Slab Styles") {
-  List {
-    Text("Zilla Slab Regular")
-      .font(.zillaSlab(.title))
-    Text("Zilla Slab Italic")
-      .font(.zillaSlab(.title).italic())
-    Text("Zilla Slab Bold")
-      .font(.zillaSlab(.title).bold())
-    Text("Zilla Slab Bold Italic")
-      .font(.zillaSlab(.title).bold().italic())
-  }
-}
-
-#Preview("Gill Sans Typeface") {
-  let font = "Gill Sans"
-  List(Font.Weight.allCases, id: \.self) { weight in
-    Text("\(font) \(weight.name)")
-      .font(.custom(font, .title).weight(weight))
-  }
 }
 #endif

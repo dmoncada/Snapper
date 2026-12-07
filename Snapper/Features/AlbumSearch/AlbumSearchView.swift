@@ -143,11 +143,11 @@ private struct AlbumCandidateSection: View {
       switch vm.searchState {
       case .ready:
         Text(.Search.stateReady)
-          .secondary()
+          .foregroundStyle(.secondary)
 
       case .loading:
         ProgressView(.Search.stateSearching)
-          .secondary()
+          .foregroundStyle(.secondary)
 
       case .failed(let error):
         ThemeContentUnavailableView.error(error)
@@ -175,20 +175,12 @@ private struct AlbumCandidateSection: View {
         .scrollDismissesKeyboard(.immediately)
       }
     }
-    .font(.gillSans(.title3))
+    .font(Typography.Content.lg)
     .foregroundStyle(.themePrimary)
     .frame(
       maxWidth: .infinity,
       maxHeight: .infinity,
     )
-  }
-}
-
-extension View {
-  fileprivate func secondary() -> some View {
-    self
-      .font(.gillSans(.title3))
-      .foregroundStyle(.secondary)
   }
 }
 

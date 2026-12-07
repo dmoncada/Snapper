@@ -3,7 +3,7 @@ import SwiftUI
 struct ThemeSectionFooterModifier: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .font(Typography.section.footer)
+      .font(Typography.Section.footer)
       .foregroundStyle(Color.themeSecondary)
   }
 }
