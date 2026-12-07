@@ -160,6 +160,7 @@ final class AlbumSearchViewModel {
       let artists = try ArtistCatalog.resolve(for: response.artists, in: context)
       let genres = try GenreCatalog.resolve(for: response.genres, in: context)
 
+      album.artist = artists.first
       album.artists.append(contentsOf: artists)
       album.genres.append(contentsOf: genres)
 

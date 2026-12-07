@@ -115,6 +115,7 @@ struct AlbumFixture: Codable {
     let genres = try GenreCatalog.resolve(for: genres, in: context)
     let tracks = tracks.map { $0.makeModel(album: album) }
 
+    album.artist = artists.first
     album.artists.append(contentsOf: artists)
     album.genres.append(contentsOf: genres)
     album.tracks.append(contentsOf: tracks)

@@ -9,6 +9,8 @@ final class Album: Identifiable {
 
   var title: String
 
+  var artist: Artist?
+
   @Relationship(
     deleteRule: .nullify,
     inverse: \Artist.albums,
@@ -36,8 +38,8 @@ final class Album: Identifiable {
   var barcodes: [String]
 
   @Relationship(
-    // deleteRule: .cascade,
-    inverse: \Snap.album
+    deleteRule: .cascade,
+    inverse: \Snap.album,
   )
   var snaps: [Snap] = []
 
@@ -76,11 +78,5 @@ final class Album: Identifiable {
     self.formats = formats
     self.labels = labels
     self.barcodes = barcodes
-  }
-}
-
-extension Album {
-  var artist: Artist? {
-    artists.first
   }
 }

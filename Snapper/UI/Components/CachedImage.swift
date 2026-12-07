@@ -136,15 +136,15 @@ enum ImageUrlSession {
 }
 
 extension URLSession {
-  static var images: URLSession { ImageUrlSession.shared }
+  static var images: URLSession {
+    ImageUrlSession.shared
+  }
 }
 
 #if DEBUG
 #Preview {
   let url = URL(string: "https://picsum.photos/600/400")
-
   let assetUrl = URL(string: "assets:///Album-12033290")
-
   let size: CGFloat = 200
 
   VStack {

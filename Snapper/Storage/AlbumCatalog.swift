@@ -7,39 +7,68 @@ enum SnapCatalog {
     _ snaps: [Snap],
     in context: ModelContext,
   ) throws {
+    if snaps.isEmpty { return }
+
     try context.transaction {
-      var pending: [Int: Album] = [:]
+      let ids = Set(snaps.map(\.persistentModelID))
 
-      // Delete snaps.
-      for snap in snaps {
+      let surviving = try context.fetch(
+        FetchDescriptor<Snap>(
+          predicate: #Predicate<Snap> {
+            ids.contains($0.persistentModelID) == false
+          }
+        )
+      )
+
+      var liveAlbumIds = Set<PersistentIdentifier>()
+      var liveArtistIds = Set<PersistentIdentifier>()
+      var liveGenreIds = Set<PersistentIdentifier>()
+
+      for snap in surviving {
         let album = snap.album
-        context.delete(snap)
 
-        if album.snaps.isEmpty {
-          pending[album.discogsId] = album
+        guard liveAlbumIds.insert(album.persistentModelID).inserted else {
+          continue
         }
+
+        liveArtistIds.formUnion(album.artists.map(\.persistentModelID))
+        liveGenreIds.formUnion(album.genres.map(\.persistentModelID))
       }
 
-      // Delete albums.
-      for album in pending.values {
+      let unusedAlbums = try context.fetch(
+        FetchDescriptor<Album>(
+          predicate: #Predicate<Album> {
+            liveAlbumIds.contains($0.persistentModelID) == false
+          }
+        )
+      )
+      let unusedArtists = try context.fetch(
+        FetchDescriptor<Artist>(
+          predicate: #Predicate<Artist> {
+            liveArtistIds.contains($0.persistentModelID) == false
+          }
+        )
+      )
+      let unusedGenres = try context.fetch(
+        FetchDescriptor<Genre>(
+          predicate: #Predicate<Genre> {
+            liveGenreIds.contains($0.persistentModelID) == false
+          }
+        )
+      )
+
+      for snap in snaps {
+        context.delete(snap)
+      }
+      for album in unusedAlbums {
         context.delete(album)
       }
-
-      // Delete artists.
-      try context.delete(
-        model: Artist.self,
-        where: #Predicate { artist in
-          artist.albums.isEmpty
-        },
-      )
-
-      // Delete genres.
-      try context.delete(
-        model: Genre.self,
-        where: #Predicate { genre in
-          genre.albums.isEmpty
-        },
-      )
+      for artist in unusedArtists {
+        context.delete(artist)
+      }
+      for genre in unusedGenres {
+        context.delete(genre)
+      }
     }
   }
 }

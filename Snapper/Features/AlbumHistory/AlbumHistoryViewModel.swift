@@ -168,7 +168,7 @@ final class AlbumHistoryViewModel {
 
     case .artistName:
       sortDescriptor = SortDescriptor(
-        \.album.artists.first?.name,
+        \.album.artist?.name,
         order: order == .ascending ? .forward : .reverse,
       )
     }
