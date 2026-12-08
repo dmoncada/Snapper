@@ -55,25 +55,25 @@ private struct SettingsView: View {
 
       ThemeSection(forceDivider: true) {
         Section("Activity") {
-          Group {
-            Toggle(isOn: $openFirstResult) {
-              VStack(alignment: .leading) {
-                Text("Open first barcode result")
-                Text("Show details right after scanning barcode")
-                  .font(Typography.Content.caption)
-                  .foregroundStyle(.secondary)
-              }
+          Toggle(isOn: $openFirstResult) {
+            VStack(alignment: .leading) {
+              Text("Open first barcode result")
+              Text("Show details right after scanning barcode")
+                .font(Typography.Content.caption)
+                .foregroundStyle(.secondary)
             }
-            Toggle(isOn: $autoLinkNearbyStore) {
-              VStack(alignment: .leading) {
-                Text("Auto link to nearby store")
-                Text("Associate with the closest record store")
-                  .font(Typography.Content.caption)
-                  .foregroundStyle(.secondary)
-              }
+          }
+          Toggle(isOn: $autoLinkNearbyStore) {
+            VStack(alignment: .leading) {
+              Text("Auto link to nearby store")
+              Text("Associate with the closest record store")
+                .font(Typography.Content.caption)
+                .foregroundStyle(.secondary)
             }
           }
         }
+        .toggleStyle(.checkmark(appearance: .highlighted))
+        .imageScale(.small)
       }
 
       ThemeSection(forceDivider: true) {
