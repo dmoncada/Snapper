@@ -5,6 +5,13 @@ struct HistoryEntry: TimelineEntry {
   let albums: [HistoryAlbum]
 }
 
+extension HistoryEntry {
+  static let empty = Self(
+    date: .now,
+    albums: [],
+  )
+}
+
 #if DEBUG
 extension HistoryEntry {
   static func preview(albumCount: Int) async -> Self {
@@ -33,6 +40,8 @@ extension HistoryEntry {
           .prefix(albumCount)
       )
 
+      let layout = HistoryGridLayout(size: CGSize(width: 160, height: 160), albumCount: records.count)
+      let tilePixels = layout.tilePixels(displayScale: 3)
       var imageData = [Data?](repeating: nil, count: records.count)
 
       await withTaskGroup(of: (Int, Data?).self) { group in
@@ -40,7 +49,7 @@ extension HistoryEntry {
           let imageUrl = record.thumbnailUrl ?? record.coverImageUrl
 
           group.addTask {
-            let data = await HistoryAlbumImageLoader.load(from: imageUrl)
+            let data = await HistoryAlbumImageLoader.load(from: imageUrl, tilePixels: tilePixels)
             return (index, data)
           }
         }

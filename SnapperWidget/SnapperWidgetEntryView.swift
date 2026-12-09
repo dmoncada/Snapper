@@ -5,11 +5,10 @@ struct SnapperWidgetEntryView: View {
   let entry: HistoryEntry
 
   var body: some View {
-    let gridSize = entry.albums.count <= 4 ? 2 : 3
-
     GeometryReader { geometry in
-      let side = max(geometry.size.width, geometry.size.height) * CGFloat(2).squareRoot()
-      let tileSide = side / CGFloat(gridSize)
+      let layout = HistoryGridLayout(size: geometry.size, albumCount: entry.albums.count)
+      let gridSize = layout.columns
+      let tileSide = layout.tileSide
 
       Canvas { context, size in
         guard let grid = context.resolveSymbol(id: 0) else { return }
@@ -36,7 +35,7 @@ struct SnapperWidgetEntryView: View {
             }
           }
         }
-        .frame(width: side, height: side)
+        .frame(width: layout.side, height: layout.side)
         .tag(0)
       }
     }

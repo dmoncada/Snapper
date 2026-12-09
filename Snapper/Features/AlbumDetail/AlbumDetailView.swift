@@ -122,8 +122,8 @@ struct AlbumDetailSection: View {
           }
         }
 
-        if let year = album.year?.description {
-          LabeledContent(.Detail.labelsReleased, value: year)
+        if let year = album.year, year > 1900 {
+          LabeledContent(.Detail.labelsReleased, value: String(year))
         }
 
         if let countryCode = album.countryCode, let countryName = album.countryName {

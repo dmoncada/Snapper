@@ -1,23 +1,22 @@
 import Foundation
 
 enum HistoryAlbumImageLoader {
-  nonisolated static func load(from url: URL?) async -> Data? {
+  @concurrent
+  static func load(from url: URL?, tilePixels: Int) async -> Data? {
     guard let url else { return nil }
 
-    var request = URLRequest(url: url)
-    request.timeoutInterval = 3
-    request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
-    request.setValue("https://www.discogs.com/", forHTTPHeaderField: "Referer")
+    let request = URLRequest(url: url)
 
     do {
       let (data, response) = try await URLSession.shared.data(for: request)
+      try Task.checkCancellation()
 
       guard
         let response = response as? HTTPURLResponse,
         200 ..< 300 ~= response.statusCode
       else { return nil }
 
-      return data
+      return try data.downsampled(forSquareTile: tilePixels)
     } catch {
       return nil
     }

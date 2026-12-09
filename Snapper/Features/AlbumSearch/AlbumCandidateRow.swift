@@ -35,8 +35,8 @@ struct AlbumCandidateRow: View {
             .badgeStyle()
         }
 
-        if let year = album.year?.description {
-          Text(year)
+        if let year = album.year, year > 1900 {
+          Text(String(year))
             .badgeStyle()
         }
 
