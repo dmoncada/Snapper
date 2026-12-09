@@ -8,19 +8,24 @@ enum LoadingState<Entity, Failure: LocalizedError> {
 }
 
 extension LoadingState {
-  var isLoaded: Bool {
-    if case .loaded = self {
+  var isLoading: Bool {
+    if case .loading = self {
       return true
     }
     return false
   }
-}
 
-extension LoadingState {
-  var entity: Entity? {
-    guard case .loaded(let entity) = self else {
-      return nil
+  var isFailed: Bool {
+    if case .failed = self {
+      return true
     }
-    return entity
+    return false
+  }
+
+  var entity: Entity? {
+    if case .loaded(let entity) = self {
+      return entity
+    }
+    return nil
   }
 }

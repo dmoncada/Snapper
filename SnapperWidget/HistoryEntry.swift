@@ -40,7 +40,8 @@ extension HistoryEntry {
           .prefix(albumCount)
       )
 
-      let layout = HistoryGridLayout(size: CGSize(width: 160, height: 160), albumCount: records.count)
+      let size = CGSize(width: 160, height: 160)
+      let layout = HistoryGridLayout(size: size, albumCount: records.count)
       let tilePixels = layout.tilePixels(displayScale: 3)
       var imageData = [Data?](repeating: nil, count: records.count)
 

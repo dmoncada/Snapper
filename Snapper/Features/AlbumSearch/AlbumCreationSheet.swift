@@ -63,7 +63,7 @@ struct AlbumCreationSheet: View {
           Button(role: .confirm) {
             save()
           }
-          .disabled(draftContext == nil || vm.fetchState.isLoaded == false)
+          .disabled(draftContext == nil || vm.fetchState.entity == nil)
         }
       }
       .withFullBackground()

@@ -160,7 +160,6 @@ private struct FontSpecimenView: View {
     var font: CustomFont {
       switch self {
       case .apfel: .apfelGrotezkRegular
-      case .dm: .dmSansRegular
       case .zilla: .zillaSlabRegular
       }
     }
