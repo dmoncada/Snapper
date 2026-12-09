@@ -39,13 +39,17 @@ private struct SettingsView: View {
     return components.url
   }
 
+  private var appVersion: String? {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+  }
+
   var body: some View {
     Form {
       ThemeSection(forceDivider: true) {
-        Section("Appearance") {
+        Section(.Settings.sectionsThemeTitle) {
           navigationLink(resource(for: preference)) {
             SchemeSelectionView(selection: $preference)
-              .navigationTitle(.Settings.themeTitle)
+              .navigationTitle(.Settings.sectionsThemeTitle)
               .navigationBarTitleDisplayMode(.inline)
               .containerBackground(.clear, for: .navigation)
               .withNavigationBarAppearance()
@@ -54,19 +58,19 @@ private struct SettingsView: View {
       }
 
       ThemeSection(forceDivider: true) {
-        Section("Activity") {
+        Section(.Settings.sectionsActivityTitle) {
           Toggle(isOn: $openFirstResult) {
             VStack(alignment: .leading) {
-              Text("Open first barcode result")
-              Text("Show details right after scanning barcode")
+              Text(.Settings.sectionsActivityBarcodeLabel)
+              Text(.Settings.sectionsActivityBarcodeCaption)
                 .font(Typography.Content.caption)
                 .foregroundStyle(.secondary)
             }
           }
           Toggle(isOn: $autoLinkNearbyStore) {
             VStack(alignment: .leading) {
-              Text("Auto link to nearby store")
-              Text("Associate with the closest record store")
+              Text(.Settings.sectionsActivityAutolinkLabel)
+              Text(.Settings.sectionsActivityAutolinkCaption)
                 .font(Typography.Content.caption)
                 .foregroundStyle(.secondary)
             }
@@ -77,29 +81,31 @@ private struct SettingsView: View {
       }
 
       ThemeSection(forceDivider: true) {
-        Section("Help") {
-          navigationLink("About") {
+        Section(.Settings.sectionsHelpTitle) {
+          navigationLink(.Settings.sectionsHelpAbout) {
             Text("About")
           }
 
           if let feedbackUrl {
-            link("Feedback", destination: feedbackUrl)
+            link(.Settings.sectionsHelpFeedback, destination: feedbackUrl)
           }
 
           if let websiteUrl {
-            link("Privacy Policy", destination: websiteUrl)
-            link("Terms of Service", destination: websiteUrl)
+            link(.Settings.sectionsHelpPrivacy, destination: websiteUrl)
+            link(.Settings.sectionsHelpTerms, destination: websiteUrl)
           }
 
           if let settingsUrl {
-            link("Language and Permissions", destination: settingsUrl)
+            link(.Settings.sectionsHelpLanguage, destination: settingsUrl)
           }
         }
       }
 
       VStack(alignment: .leading, spacing: 10) {
-        Text("Musicsnap for iOS v1.0 (ds2f01bc)")
-        Text("Made for the ❤️ of 🎵 in 🇲🇽")
+        if let version = appVersion {
+          Text(.Settings.footerVersion(version: version))
+        }
+        Text(.Settings.footerLove)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .font(Typography.Section.footer)
@@ -110,7 +116,7 @@ private struct SettingsView: View {
 
   private func resource(for preference: ColorSchemePreference) -> LocalizedStringResource {
     preference == .system
-      ? .Settings.themeSystemAlt
+      ? .Settings.sectionsThemeSystemAlt
       : preference.resource
   }
 

@@ -1,29 +1,150 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "recordStore.automaticLink.footer" : {
+    "footer.love" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you add an album, Snapper links a record store if it can confidently match your capture location."
+            "value" : "Made for the ❤️ of 🎵 in 🇲🇽"
           }
         }
       }
     },
-    "recordStore.automaticLink.title" : {
+    "footer.version" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatically link nearby record stores"
+            "value" : "Musicsnap for iOS v%1$(version)@ (bd38c512)"
           }
         }
       }
     },
-    "theme.dark" : {
+    "sections.activity.autolink.caption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associate with the closest record store"
+          }
+        }
+      }
+    },
+    "sections.activity.autolink.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto link to nearby store"
+          }
+        }
+      }
+    },
+    "sections.activity.barcode.caption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show details right after scanning barcode"
+          }
+        }
+      }
+    },
+    "sections.activity.barcode.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open first barcode result"
+          }
+        }
+      }
+    },
+    "sections.activity.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        }
+      }
+    },
+    "sections.help.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "sections.help.feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
+          }
+        }
+      }
+    },
+    "sections.help.language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language and Settings"
+          }
+        }
+      }
+    },
+    "sections.help.privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
+    "sections.help.Terms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Service"
+          }
+        }
+      }
+    },
+    "sections.help.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
+    "sections.theme.dark" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -34,18 +155,7 @@
         }
       }
     },
-    "theme.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controls the app's theme preference."
-          }
-        }
-      }
-    },
-    "theme.light" : {
+    "sections.theme.light" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -56,7 +166,7 @@
         }
       }
     },
-    "theme.system" : {
+    "sections.theme.system" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -67,7 +177,7 @@
         }
       }
     },
-    "theme.system.alt" : {
+    "sections.theme.system.alt" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -78,13 +188,13 @@
         }
       }
     },
-    "theme.title" : {
+    "sections.theme.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Theme"
+            "value" : "Appearance"
           }
         }
       }

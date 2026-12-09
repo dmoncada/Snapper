@@ -11,9 +11,9 @@ enum ColorSchemePreference: String, CaseIterable, Identifiable {
 
   var resource: LocalizedStringResource {
     switch self {
-    case .system: .Settings.themeSystem
-    case .light: .Settings.themeLight
-    case .dark: .Settings.themeDark
+    case .system: .Settings.sectionsThemeSystem
+    case .light: .Settings.sectionsThemeLight
+    case .dark: .Settings.sectionsThemeDark
     }
   }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AlbumAnnotationView: View {
   enum Target {
-    case single(Snap)
+    case single(AlbumMapPin)
     case cluster(AlbumMapPin)
   }
 
@@ -24,7 +24,7 @@ struct AlbumAnnotationView: View {
           let url = snap.album.thumbnailUrl ?? snap.album.coverImageUrl
 
           AlbumSingleAnnotation(title: snap.album.title, thumbnailUrl: url) {
-            onSelect(.single(snap))
+            onSelect(.single(marker.pin))
           }
         }
       }

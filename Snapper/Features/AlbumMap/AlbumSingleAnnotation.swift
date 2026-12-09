@@ -23,7 +23,7 @@ struct AlbumSingleAnnotation: View {
       .outline(
         .circle,
         lineWidth: 3,
-        lineStyle: .accent,
+        lineStyle: .themePrimaryActive,
       )
       .contentShape(.circle)
     }

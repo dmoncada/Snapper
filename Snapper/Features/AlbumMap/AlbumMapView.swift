@@ -8,7 +8,7 @@ struct AlbumMapView: View {
   @State private var model = AlbumMapViewModel()
   @State private var position: MapCameraPosition = .automatic
 
-  @State private var selectedSingle: Snap?
+  @State private var selectedSingle: AlbumMapPin?
   @State private var selectedCluster: AlbumMapPin?
 
   var body: some View {
@@ -100,8 +100,10 @@ struct AlbumMapView: View {
         .sheet(item: $selectedCluster) { pin in
           AlbumClusterSheet(pin: pin)
         }
-        .sheet(item: $selectedSingle) { snap in
-          AlbumDetailSheet(snap: snap)
+        .sheet(item: $selectedSingle) { pin in
+          if let snap = pin.snaps.first {
+            AlbumDetailSheet(snap: snap)
+          }
         }
       }
     }
@@ -112,16 +114,11 @@ struct AlbumMapView: View {
   }
 
   private func centerOnLatest() {
-    guard let coordinate = snaps.lazy.compactMap(\.mapCoordinate).first
-    else { return }
+    guard let location = snaps.lazy.compactMap(\.location).first else {
+      return
+    }
 
-    position = .region(
-      MKCoordinateRegion(
-        center: coordinate,
-        latitudinalMeters: 2_000,
-        longitudinalMeters: 2_000,
-      )
-    )
+    position = location.position(across: .kilometers(0.5))
   }
 
   private func showAll() {
