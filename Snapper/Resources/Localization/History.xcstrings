@@ -58,7 +58,7 @@
         }
       }
     },
-    "state.empty.filter.description" : {
+    "state.empty.filters.description" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

@@ -8,6 +8,7 @@ enum HistoryContextKind {
   case `default`
   case limit(Int)
   case resetDates(to: Date = .now)
+  case resetLocations
 }
 
 struct HistoryContextModifier: PreviewModifier {
@@ -47,6 +48,10 @@ private struct HistoryPreview: View {
       case .resetDates(let date):
         container = try SampleDataStore.makeContainer()
         try Self.resetDates(to: date, in: container.mainContext)
+
+      case .resetLocations:
+        container = try SampleDataStore.makeContainer()
+        try Self.resetLocations(in: container.mainContext)
       }
     } catch {
       fatalError("Unable to create schema.")
@@ -80,6 +85,15 @@ private struct HistoryPreview: View {
     try context.transaction {
       for snap in context.fetchAll(Snap.self) {
         snap.capturedAt = date
+      }
+    }
+  }
+
+  private static func resetLocations(in context: ModelContext) throws {
+    try context.transaction {
+      for snap in context.fetchAll(Snap.self) {
+        snap.latitude = nil
+        snap.longitude = nil
       }
     }
   }

@@ -3,63 +3,78 @@ import SwiftData
 import SwiftUI
 
 struct AlbumMapView: View {
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.modelContext) private var context
-
   @Query(sort: \Snap.capturedAt, order: .reverse) private var snaps: [Snap]
 
   @State private var model = AlbumMapViewModel()
   @State private var position: MapCameraPosition = .automatic
 
-  @State private var selectedSnap: Snap?
+  @State private var selectedSingle: Snap?
   @State private var selectedCluster: AlbumMapPin?
 
   var body: some View {
     NavigationStack {
       MapReader { proxy in
+        let animationEnd = model.nextAnimationEnd
+
         Map(position: $position) {
-          ForEach(model.pins) { pin in
-            Annotation(
-              pin.isCluster ? "Albums" : pin.snaps[0].album.title,
-              coordinate: pin.coordinate,
-              anchor: .bottom,
-            ) {
-              if pin.isCluster {
-                AlbumClusterPin(count: pin.snaps.count) {
-                  selectedCluster = pin
-                }
-              } else if let snap = pin.snaps.first {
-                AlbumSinglePin(title: snap.album.title, artist: snap.album.artist?.name) {
-                  selectedSnap = snap
+          ForEach(model.markers) { marker in
+            Annotation(coordinate: marker.pin.coordinate) {
+              AlbumAnnotationView(marker: marker) { target in
+                switch target {
+                case .single(let single): selectedSingle = single
+                case .cluster(let cluster): selectedCluster = cluster
                 }
               }
+            } label: {
+              marker.pin.isCluster
+                ? Text(.Spatial.clusterMapLabel(count: marker.pin.snaps.count))
+                : Text(marker.pin.snaps.first?.album.title ?? "")
             }
-            .annotationTitles(.hidden)
+            .annotationTitles(
+              marker.motion == nil
+                ? .automatic
+                : .hidden
+            )
+          }
+        }
+        .onMapCameraChange(frequency: .continuous) { _ in
+          model.updatePins(for: snaps, animated: true, duringCameraMovement: true) {
+            proxy.convert($0, to: .local)
           }
         }
         .onMapCameraChange(frequency: .onEnd) { _ in
-          refreshPins(using: proxy)
+          model.updatePins(for: snaps, animated: true) {
+            proxy.convert($0, to: .local)
+          }
         }
-        .onChange(of: snaps.map(AlbumMapLocationSnapshot.init)) { _, _ in
-          refreshPins(using: proxy)
+        .task(id: animationEnd) {
+          guard let animationEnd else { return }
+          do {
+            try await Task.sleep(until: animationEnd, clock: .continuous)
+            model.finishAnimations()
+          } catch is CancellationError {
+            return
+          } catch {
+            assertionFailure("Continuous clock failed: \(error)")
+          }
         }
         .onAppear {
           centerOnLatest()
           refreshPins(using: proxy)
         }
-        .mapControlVisibility(.hidden)
+        .onChange(of: snaps.map(AlbumMapLocationSnapshot.init)) { _, _ in
+          refreshPins(using: proxy)
+        }
         .overlay {
           if snaps.isEmpty {
-            ContentUnavailableView(
-              "No albums yet",
-              systemImage: "map",
-              description: Text("Albums with captured locations will appear here."),
+            ThemeContentUnavailableView.empty(
+              .Spatial.stateEmptyAlbumsTitle,
+              description: .Spatial.stateEmptyAlbumsDescription,
             )
           } else if snaps.allSatisfy({ $0.mapCoordinate == nil }) {
-            ContentUnavailableView(
-              "No album locations",
-              systemImage: "location.slash",
-              description: Text("Albums need a captured location to appear on the map."),
+            ThemeContentUnavailableView.empty(
+              .Spatial.stateEmptyLocationsTitle,
+              description: .Spatial.stateEmptyLocationsDescription,
             )
           }
         }
@@ -67,7 +82,7 @@ struct AlbumMapView: View {
           let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
 
           ToolbarItem(placement: .topBarTrailing) {
-            Button("Show All", systemImage: "arrow.up.left.and.arrow.down.right") {
+            Button(.Spatial.buttonsShowAll, systemImage: "arrow.up.left.and.arrow.down.right") {
               showAll()
             }
             .disabled(disabled)
@@ -76,7 +91,7 @@ struct AlbumMapView: View {
           ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
           ToolbarItem(placement: .topBarTrailing) {
-            Button("Latest", systemImage: "location.fill") {
+            Button(.Spatial.buttonsShowLatest, systemImage: "location.fill") {
               centerOnLatest()
             }
             .disabled(disabled)
@@ -85,7 +100,7 @@ struct AlbumMapView: View {
         .sheet(item: $selectedCluster) { pin in
           AlbumClusterSheet(pin: pin)
         }
-        .sheet(item: $selectedSnap) { snap in
+        .sheet(item: $selectedSingle) { snap in
           AlbumDetailSheet(snap: snap)
         }
       }
@@ -213,6 +228,12 @@ private struct AlbumDetailSheet: View {
 }
 
 #if DEBUG
+#Preview("Empty", traits: .withoutData) {
+  AlbumMapView()
+}
+#Preview("None", traits: .withHistoryContext(kind: .resetLocations)) {
+  AlbumMapView()
+}
 #Preview("One", traits: .withHistoryContext(kind: .limit(1))) {
   AlbumMapView()
 }

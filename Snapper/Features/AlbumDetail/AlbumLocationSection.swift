@@ -59,7 +59,7 @@ struct AlbumLocationSection: View {
   }
 
   private func recenter() {
-    cameraPosition = location.position
+    cameraPosition = location.position(across: .meters(1000))
   }
 }
 

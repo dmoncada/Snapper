@@ -1,7 +1,7 @@
 import MapKit
 
 struct AlbumMapPin: Identifiable {
-  let id: UUID
+  let id: [UUID]
   let snaps: [Snap]
   let coordinate: CLLocationCoordinate2D
 

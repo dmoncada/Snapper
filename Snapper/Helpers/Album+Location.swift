@@ -32,15 +32,25 @@ extension Snap {
 }
 
 extension CLLocation {
-  var position: MapCameraPosition {
+  func position(across measurement: Measurement<UnitLength>) -> MapCameraPosition {
     .region(
       MKCoordinateRegion(
         center: coordinate,
-        span: MKCoordinateSpan(
-          latitudeDelta: 0.125,
-          longitudeDelta: 0.125,
-        ),
+        latitudinalMeters: measurement.converted(to: .meters).value,
+        longitudinalMeters: measurement.converted(to: .meters).value,
       )
+    )
+  }
+}
+
+extension CLLocationCoordinate2D {
+  func offset(
+    latitude: Double = 0,
+    longitude: Double = 0,
+  ) -> CLLocationCoordinate2D {
+    CLLocationCoordinate2D(
+      latitude: self.latitude + latitude,
+      longitude: self.longitude + longitude,
     )
   }
 }

@@ -40,25 +40,9 @@ final class NullLocationProvider: LocationProviding {
   }
 }
 
-enum LocationStub {
-  case sanFrancisco
-  case newYork
-
-  var location: CLLocation {
-    let coordinate: CLLocationCoordinate2D
-
-    switch self {
-    case .sanFrancisco:
-      coordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
-    case .newYork:
-      coordinate = CLLocationCoordinate2D(latitude: 40.7128, longitude: -74.0060)
-    }
-
-    return CLLocation(
-      latitude: coordinate.latitude,
-      longitude: coordinate.longitude,
-    )
-  }
+extension CLLocation {
+  static let sanFrancisco = CLLocation(latitude: 37.7749, longitude: -122.4194)
+  static let newYork = CLLocation(latitude: 40.7128, longitude: -74.0060)
 }
 
 @MainActor
@@ -89,11 +73,7 @@ extension LocationProviding where Self == NullLocationProvider {
 }
 
 extension LocationProviding where Self == StubLocationProvider {
-  static func stub(_ stub: LocationStub) -> Self {
-    Self(location: stub.location)
-  }
-
-  static func stub(location: CLLocation) -> Self {
+  static func stub(_ location: CLLocation) -> Self {
     Self(location: location)
   }
 }

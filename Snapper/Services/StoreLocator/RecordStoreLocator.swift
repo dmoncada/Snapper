@@ -234,10 +234,10 @@ import Playgrounds
 #Playground("Locate") {
   let logger: Logger = .preview("playground")
   let locator: RecordStoreLocating = .live(logger)
-  let location: LocationStub = .newYork
+  let location: CLLocation = .newYork
 
   _ = try await locator.locate(
-    near: location.location,
+    near: location,
     within: .kilometers(5),
     limit: 10,
   )

@@ -115,7 +115,7 @@ extension AlbumHistoryView {
     case .noFilterResults:
       ThemeContentUnavailableView.empty(
         .History.stateEmptyFiltersTitle,
-        description: .History.stateEmptyFilterDescription,
+        description: .History.stateEmptyFiltersDescription,
       )
 
     case .noSearchResults:
