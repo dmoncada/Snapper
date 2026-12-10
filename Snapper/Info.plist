@@ -59,10 +59,6 @@
 		<string>ZillaSlab-Bold.ttf</string>
 		<string>ZillaSlab-BoldItalic.ttf</string>
 	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>audio</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIPrefersShowingLanguageSettings</key>

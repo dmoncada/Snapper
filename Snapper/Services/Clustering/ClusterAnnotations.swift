@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-struct ClusteredAnnotations<
+struct ClusterAnnotations<
   Item: Identifiable,
   Content: View,
   Label: View,

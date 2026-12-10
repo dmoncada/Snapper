@@ -2,6 +2,8 @@ import MapKit
 import SwiftData
 import SwiftUI
 
+private typealias Cluster = MapCluster<MapClusterItem>
+
 struct AlbumMapView: View {
   @Query(sort: \Snap.capturedAt, order: .reverse) private var snaps: [Snap]
 
@@ -13,15 +15,19 @@ struct AlbumMapView: View {
   @State private var position: MapCameraPosition = .automatic
 
   @State private var selectedSnap: Snap?
-  @State private var selectedCluster: MapCluster<MapClusterItem>?
+  @State private var selectedCluster: Cluster?
 
   var body: some View {
     NavigationStack {
       Map(position: $position) {
-        ClusteredAnnotations(session) { cluster in
-          content(for: cluster)
+        ClusterAnnotations(session) { cluster in
+          AnnotationContent(
+            cluster: cluster,
+            onSingle: { selectedSnap = $0 },
+            onCluster: { selectedCluster = $0 },
+          )
         } label: { cluster in
-          label(for: cluster)
+          AnnotationLabel(cluster: cluster)
         }
       }
       .withClustering(session, items: snaps.compactMap(MapClusterItem.init))
@@ -69,28 +75,6 @@ struct AlbumMapView: View {
     }
   }
 
-  @ViewBuilder
-  private func content(for cluster: MapCluster<MapClusterItem>) -> some View {
-    if let snap = cluster.singleItem?.snap {
-      AlbumSingleAnnotation(title: snap.album.title, thumbnailUrl: snap.album.thumbnailUrl) {
-        selectedSnap = snap
-      }
-    } else {
-      AlbumClusterAnnotation(count: cluster.count) {
-        selectedCluster = cluster
-      }
-    }
-  }
-
-  @ViewBuilder
-  private func label(for cluster: MapCluster<MapClusterItem>) -> some View {
-    if let title = cluster.singleItem?.snap.album.title {
-      Text(verbatim: title)
-    } else {
-      Text(.Spatial.clusterMapLabel(count: cluster.count))
-    }
-  }
-
   private func centerOnLatest() {
     guard let location = snaps.lazy.compactMap(\.location).first else {
       return
@@ -130,6 +114,36 @@ struct AlbumMapView: View {
           dy: -rect.height * 0.3,
         )
       )
+    }
+  }
+}
+
+private struct AnnotationContent: View {
+  let cluster: Cluster
+  let onSingle: (Snap) -> Void
+  let onCluster: (Cluster) -> Void
+
+  var body: some View {
+    if let snap = cluster.singleItem?.snap {
+      AlbumSingleAnnotation(title: snap.album.title, thumbnailUrl: snap.album.thumbnailUrl) {
+        onSingle(snap)
+      }
+    } else {
+      AlbumClusterAnnotation(count: cluster.count) {
+        onCluster(cluster)
+      }
+    }
+  }
+}
+
+private struct AnnotationLabel: View {
+  let cluster: Cluster
+
+  var body: some View {
+    if let title = cluster.singleItem?.snap.album.title {
+      Text(verbatim: title)
+    } else {
+      Text(.Spatial.clusterMapLabel(count: cluster.count))
     }
   }
 }

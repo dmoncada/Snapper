@@ -85,7 +85,9 @@ final class PreviewPlayer: PreviewPlaying {
   }
 
   private func resume() async {
-    guard preview != nil, isPlaying == false else { return }
+    if preview == nil || isPlaying {
+      return
+    }
 
     player?.play()
     isPlaying = true
@@ -97,7 +99,7 @@ final class PreviewPlayer: PreviewPlaying {
     playbackTask?.cancel()
     playbackTask = nil
 
-    if let timeObserver, let player {
+    if let player, let timeObserver {
       player.removeTimeObserver(timeObserver)
       self.timeObserver = nil
     }
@@ -119,26 +121,19 @@ final class PreviewPlayer: PreviewPlaying {
   private func configureRemoteCommands() {
     let center = MPRemoteCommandCenter.shared()
 
-    center.playCommand.addTarget { [weak self] _ in
+    let handler: @Sendable (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus = {
+      [weak self] _ in
       Task { @MainActor [weak self] in
-        await self?.resume()
+        if let self, self.preview != nil {
+          await self.stopImmediately()
+        }
       }
       return .success
     }
 
-    center.pauseCommand.addTarget { [weak self] _ in
-      Task { @MainActor [weak self] in
-        await self?.pause()
-      }
-      return .success
-    }
-
-    center.togglePlayPauseCommand.addTarget { [weak self] _ in
-      Task { @MainActor [weak self] in
-        await self?.toggle()
-      }
-      return .success
-    }
+    center.playCommand.isEnabled = false
+    center.pauseCommand.addTarget(handler: handler)
+    center.togglePlayPauseCommand.addTarget(handler: handler)
 
     center.nextTrackCommand.isEnabled = false
     center.previousTrackCommand.isEnabled = false

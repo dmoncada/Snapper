@@ -4,6 +4,7 @@ import SwiftUI
 struct SnapperAppShell: View {
   @Environment(\.scenePhase) private var phase
   @Environment(\.modelContext) private var context
+  @Environment(\.previewPlayer) private var player
 
   @Environment(AlbumLocationCaptureCoordinator.self) private var locationCoordinator
 
@@ -19,8 +20,10 @@ struct SnapperAppShell: View {
 
         case .inactive:
           break
+
         case .background:
-          break
+          Task { await player.stopImmediately() }
+
         @unknown default:
           break
         }
