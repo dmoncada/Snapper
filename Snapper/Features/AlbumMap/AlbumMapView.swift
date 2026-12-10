@@ -71,7 +71,7 @@ struct AlbumMapView: View {
 
   @ViewBuilder
   private func content(for cluster: MapCluster<MapClusterItem>) -> some View {
-    if cluster.isSingle, let snap = cluster.members.first?.snap {
+    if let snap = cluster.singleItem?.snap {
       AlbumSingleAnnotation(title: snap.album.title, thumbnailUrl: snap.album.thumbnailUrl) {
         selectedSnap = snap
       }
@@ -84,7 +84,7 @@ struct AlbumMapView: View {
 
   @ViewBuilder
   private func label(for cluster: MapCluster<MapClusterItem>) -> some View {
-    if cluster.isSingle, let title = cluster.members.first?.snap.album.title {
+    if let title = cluster.singleItem?.snap.album.title {
       Text(verbatim: title)
     } else {
       Text(.Spatial.clusterMapLabel(count: cluster.count))

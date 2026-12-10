@@ -161,21 +161,22 @@ struct AlbumTrackSection: View {
     ThemeSection {
       switch vm.tracksState {
       case .ready:
-        Text("Ready to load.")
+        Text(.Detail.stateReady)
 
       case .loading:
-        ProgressView()
+        ProgressView(.Detail.stateLoading)
+          .progressViewStyle(.inline)
 
-      case .failed(let error):
-        ThemeContentUnavailableView.error(error)
+      case .failed(_):
+        Text(.Detail.stateFailed)  // TODO(dmoncada): add retry button.
 
       case .loaded(let tracks) where tracks.isEmpty:
-        Text("Unable to load tracks.")  // TODO(dmoncada): add retry button.
+        Text(.Detail.stateFailed)
 
       case .loaded(let tracks):
         Section {
-          ForEach(tracks) { track in
-            AlbumTrackRow(track: track)
+          ForEach(tracks.enumerated(), id: \.element.id) { index, track in
+            AlbumTrackRow(track: track, index: index)
           }
         } header: {
           Text(.Detail.sectionsTracksHeader)
@@ -212,15 +213,22 @@ private struct AlbumTrackSectionFooter: View {
 }
 
 private struct AlbumTrackRow: View {
+  @ScaledMetric(relativeTo: .body) private var scaledWidth = 24
+
   @Environment(\.previewPlayer) private var player
 
+  @State private var interaction = false
+
   let track: Track
+  let index: Int
 
   var body: some View {
     let isPlaying = track.title == player.preview?.title
 
     Button {
       guard let url = track.previewUrl else { return }
+      interaction.toggle()
+
       Task {
         isPlaying
           ? await player.stopImmediately()
@@ -230,6 +238,10 @@ private struct AlbumTrackRow: View {
       HStack(spacing: Spacing.sm) {
         ProgressView(value: player.progress)
           .progressViewStyle(.playback(isPlaying: isPlaying))
+
+        Text(verbatim: String(index + 1))
+          .frame(width: scaledWidth, alignment: .center)
+          .foregroundStyle(.secondary)
 
         LabeledContent(track.title) {
           if let duration = track.duration {
@@ -245,6 +257,10 @@ private struct AlbumTrackRow: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .sensoryFeedback(
+      .selection,
+      trigger: interaction,
+    )
     .containerValue(\.isActive, isPlaying)
     .animation(.easeInOut, value: isPlaying)
     .disabled(track.previewUrl == nil)
@@ -256,8 +272,6 @@ import SwiftData
 import SwiftUI
 
 private struct TestAlbumDetailView: View {
-  @Environment(\.apiClient) private var apiClient
-
   @Query(sort: \Snap.capturedAt, order: .reverse)
   private var snaps: [Snap]
 

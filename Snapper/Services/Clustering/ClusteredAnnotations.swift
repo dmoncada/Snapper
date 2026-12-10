@@ -3,18 +3,18 @@ import SwiftUI
 
 struct ClusteredAnnotations<
   Item: Identifiable,
-  ClusterContent: View,
-  LabelContent: View,
+  Content: View,
+  Label: View,
 >: MapContent {
   let session: MapClusterSession<Item>
 
-  private let content: (MapCluster<Item>) -> ClusterContent
-  private let label: (MapCluster<Item>) -> LabelContent
+  private let content: (MapCluster<Item>) -> Content
+  private let label: (MapCluster<Item>) -> Label
 
   init(
     _ session: MapClusterSession<Item>,
-    @ViewBuilder content: @escaping (MapCluster<Item>) -> ClusterContent,
-    @ViewBuilder label: @escaping (MapCluster<Item>) -> LabelContent,
+    @ViewBuilder content: @escaping (MapCluster<Item>) -> Content,
+    @ViewBuilder label: @escaping (MapCluster<Item>) -> Label,
   ) {
     self.session = session
     self.content = content
@@ -23,8 +23,8 @@ struct ClusteredAnnotations<
 
   init(
     _ session: MapClusterSession<Item>,
-    @ViewBuilder content: @escaping (MapCluster<Item>) -> ClusterContent,
-  ) where LabelContent == EmptyView {
+    @ViewBuilder content: @escaping (MapCluster<Item>) -> Content,
+  ) where Label == EmptyView {
     self.init(
       session,
       content: content,

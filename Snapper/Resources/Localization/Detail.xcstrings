@@ -514,25 +514,35 @@
         }
       }
     },
-    "tracks.empty" : {
+    "state.failed" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tracks available."
+            "value" : "Unable to load tracks."
           }
-        },
-        "es" : {
+        }
+      }
+    },
+    "state.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay pistas disponibles."
+            "value" : "Loading..."
           }
-        },
-        "fr" : {
+        }
+      }
+    },
+    "state.ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune piste disponible."
+            "value" : "Ready to load."
           }
         }
       }

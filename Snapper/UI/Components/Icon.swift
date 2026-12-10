@@ -10,6 +10,10 @@ struct FavoriteIconToggleStyle: ToggleStyle {
     }
     .favoriteIconStyle(isFavorite: configuration.isOn)
     .buttonStyle(.pressedScale(0.9))
+    .sensoryFeedback(
+      .selection,
+      trigger: configuration.isOn,
+    )
   }
 }
 

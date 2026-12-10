@@ -14,47 +14,68 @@ enum LabelBehavior {
 }
 
 struct TitleAndIconBadgeToggleStyle: ToggleStyle {
-  @Environment(\.controlSize) private var controlSize
-
-  @ScaledMetric(relativeTo: .body) private var scaledPadding = Padding.md
-
   let labelStyle: LabelBehavior
   let appearance: BadgeAppearance
 
   func makeBody(configuration: Configuration) -> some View {
-    Button {
-      withAnimation(.snappy(duration: 0.25)) {
-        configuration.isOn.toggle()
-      }
-    } label: {
-      styled(configuration.label)
-        .environment(\.isActive, configuration.isOn)
-        .padding(scaledPadding)
-        .font(Typography.Badge.for(controlSize))
-        .foregroundStyle(appearance.text)
-        .background {
-          RoundedRectangle(cornerRadius: Radius.badge)
-            .fill(appearance.fill)
-            .stroke(
-              appearance.line,
-              lineWidth: LineWidth.sm,
-            )
-        }
-        .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
+    BodyView(
+      configuration: configuration,
+      labelStyle: labelStyle,
+      appearance: appearance,
+    )
   }
 
-  @ViewBuilder
-  private func styled(_ label: Configuration.Label) -> some View {
-    switch labelStyle {
-    case .expand(let placement):
-      label
-        .labelStyle(ExpandLabelStyle(placement: placement))
+  private struct BodyView: View {
+    @ScaledMetric(relativeTo: .body) private var scaledPadding = Padding.md
 
-    case .slide(let placement):
-      label
-        .labelStyle(SlideLabelStyle(placement: placement))
+    @Environment(\.controlSize) private var controlSize
+
+    @State private var interaction = false
+
+    let configuration: ToggleStyleConfiguration
+    let labelStyle: LabelBehavior
+    let appearance: BadgeAppearance
+
+    var body: some View {
+      Button {
+        interaction.toggle()
+        withAnimation(.snappy(duration: 0.25)) {
+          configuration.isOn.toggle()
+        }
+      } label: {
+        styled(configuration.label)
+          .environment(\.isActive, configuration.isOn)
+          .padding(scaledPadding)
+          .font(Typography.Badge.for(controlSize))
+          .foregroundStyle(appearance.text)
+          .background {
+            RoundedRectangle(cornerRadius: Radius.badge)
+              .fill(appearance.fill)
+              .stroke(
+                appearance.line,
+                lineWidth: LineWidth.sm,
+              )
+          }
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .sensoryFeedback(
+        .selection,
+        trigger: interaction,
+      )
+    }
+
+    @ViewBuilder
+    private func styled(_ label: ToggleStyleConfiguration.Label) -> some View {
+      switch labelStyle {
+      case .expand(let placement):
+        label
+          .labelStyle(ExpandLabelStyle(placement: placement))
+
+      case .slide(let placement):
+        label
+          .labelStyle(SlideLabelStyle(placement: placement))
+      }
     }
   }
 }

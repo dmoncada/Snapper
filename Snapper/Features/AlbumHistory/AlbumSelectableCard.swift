@@ -125,24 +125,45 @@ private struct AlbumMetadata: View {
 }
 
 private struct SelectionIndicator: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   let isSelecting: Bool
   let isSelected: Bool
 
   var body: some View {
-    if isSelecting {
-      if isSelected {
+    let showCheckmark = isSelecting && isSelected
+
+    ZStack {
+      if showCheckmark {
         Image(systemName: "checkmark.circle.fill")
-          .transition(.symbolEffect(.drawOn, options: .speed(0.75)))
           .symbolRenderingMode(.palette)
           .foregroundStyle(
             .themePrimaryInverted,
             .selection,
           )
-      } else {
+          .transition(
+            AsymmetricTransition(
+              insertion: .symbolEffect(
+                .drawOn,
+                options: .speed(0.75),
+              ),
+              removal: .opacity,
+            )
+          )
+      } else if isSelecting {
         Image(systemName: "circle")
           .foregroundStyle(.themeSeparator)
+          .transition(.opacity)
       }
     }
+    .animation(
+      reduceMotion
+        ? nil
+        : showCheckmark
+          ? .default
+          : .easeOut(duration: 0.25),
+      value: showCheckmark,
+    )
   }
 }
 
