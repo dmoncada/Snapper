@@ -24,6 +24,5 @@ struct AlbumClusterAnnotation: View {
         .contentShape(.circle)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text(.spatialClusterSheetTitle(count: count)))
   }
 }

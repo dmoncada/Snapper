@@ -39,11 +39,11 @@ struct SelectableGrid<
       dynamicTypeSize.isAccessibilitySize
         ? GridItem(
           .flexible(),
-          spacing: Spacing.sm,
+          spacing: Spacing.xs,
         )
         : GridItem(
           .adaptive(minimum: minimumCellWidth),
-          spacing: Spacing.sm,
+          spacing: Spacing.xs,
         )
     ]
   }
@@ -56,7 +56,7 @@ struct SelectableGrid<
         LazyVGrid(
           columns: columns,
           alignment: .leading,
-          spacing: Spacing.sm,
+          spacing: Spacing.xs,
         ) {
           ForEach(items) { item in
             SelectableView(

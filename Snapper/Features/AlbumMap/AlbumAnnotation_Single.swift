@@ -28,7 +28,6 @@ struct AlbumSingleAnnotation: View {
       .contentShape(.circle)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text(title))
   }
 }
 

@@ -13,13 +13,15 @@ struct AlbumLocationSection: View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       DisclosureGroup(isExpanded: $isExpanded) {
         Map(position: $cameraPosition, interactionModes: [.pan, .zoom]) {
-          Marker(.Detail.sectionsLocationMarker, coordinate: location.coordinate)
-            .tint(.accent)
+          Marker(coordinate: location.coordinate) {
+            Text(verbatim: snap.album.title)
+          }
+          .tint(.accent)
         }
         .frame(height: 200)
         .overlay(alignment: .bottomTrailing) {
           VStack {
-            Button("Re-center", systemImage: "location.fill") {
+            Button(.Detail.sectionsLocationButtonsRecenter, systemImage: "location.fill") {
               withAnimation(.easeInOut(duration: 0.375)) {
                 recenter()
               }
@@ -53,7 +55,7 @@ struct AlbumLocationSection: View {
     }
     .task(id: snap.id) {
       if locationName == nil {
-        locationName = try? await ApproximateLocation.getName(location)
+        locationName = try? await location.shortName
       }
     }
   }

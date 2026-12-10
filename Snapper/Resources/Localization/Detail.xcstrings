@@ -1,39 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "sections.location.linkedStore" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linked store"
-          }
-        }
-      }
-    },
-    "sections.location.storeUnavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Store unavailable in Apple Maps"
-          }
-        }
-      }
-    },
-    "sections.location.state.empty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No nearby record stores found"
-          }
-        }
-      }
-    },
     "album.loadError" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -250,6 +217,17 @@
         }
       }
     },
+    "sections.location.buttons.recenter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenter"
+          }
+        }
+      }
+    },
     "sections.location.caption" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -292,6 +270,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lieu"
+          }
+        }
+      }
+    },
+    "sections.location.linkedStore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked store"
           }
         }
       }
@@ -365,6 +354,17 @@
         }
       }
     },
+    "sections.location.state.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No nearby record stores found"
+          }
+        }
+      }
+    },
     "sections.location.state.failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -407,6 +407,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche de disquaires à proximité"
+          }
+        }
+      }
+    },
+    "sections.location.storeUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Store unavailable in Apple Maps"
           }
         }
       }
