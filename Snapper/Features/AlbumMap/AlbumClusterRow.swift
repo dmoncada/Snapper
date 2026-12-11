@@ -23,7 +23,7 @@ struct AlbumClusterRow: View {
             .font(Typography.Album.heading.level1)
             .foregroundStyle(.themePrimary)
 
-          if let name = snap.album.artist?.name {
+          if let name = snap.album.artist?.displayName {
             Text(name)
               .font(Typography.Album.heading.level2)
               .foregroundStyle(.accent)

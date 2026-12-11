@@ -60,7 +60,7 @@ final class AlbumDetailViewModel {
 
   func fetchSummary(for album: Album) async {
     guard let artist = album.artist else {
-      logger.warning("Received album with no artist, ID: \(album.discogsId)")
+      assertionFailure("Received album with no artist, ID: \(album.discogsId)")
       summaryState = .failed(.init())
       return
     }

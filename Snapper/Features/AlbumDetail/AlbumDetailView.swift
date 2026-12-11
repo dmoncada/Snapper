@@ -78,10 +78,24 @@ struct AlbumHeaderSection: View {
 
 extension Artist {
   var displayName: String {
-    [name, altName]
+    let selectedName =
+      [name, altName]
       .compactMap { $0 }
       .first { $0.allSatisfy(\.isASCII) }
       ?? name
+
+    return selectedName.removingDiscogsArtistSuffix()
+  }
+}
+
+extension String {
+  nonisolated func removingDiscogsArtistSuffix() -> String {
+    let suffix = #/\([0-9]+\)\z/#
+
+    return
+      self
+      .replacing(suffix, with: "")
+      .trimmingCharacters(in: .whitespaces)
   }
 }
 

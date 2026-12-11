@@ -17,7 +17,7 @@ struct AlbumCandidateRow: View {
           .font(Typography.Album.heading.level1)
           .foregroundStyle(.themePrimary)
 
-        Text(album.artist)
+        Text(album.artist.removingDiscogsArtistSuffix())
           .font(Typography.Album.heading.level2)
           .foregroundStyle(.accent)
       }
