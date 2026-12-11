@@ -64,12 +64,10 @@ final class StubLocationProvider: LocationProviding {
   }
 }
 
-extension LocationProviding where Self == LocationProvider {
-  static var live: Self { Self() }
-}
-
 extension LocationProviding where Self == NullLocationProvider {
-  static var null: Self { Self() }
+  static var null: Self {
+    Self()
+  }
 }
 
 extension LocationProviding where Self == StubLocationProvider {

@@ -65,8 +65,9 @@ struct LiveDependencies: AppDependencies {
   }
 
   private static func initSentry() -> SentryLogHandler? {
-    guard let dsn = Bundle.main.object(forInfoDictionaryKey: "SENTRY_DSN") as? String
-    else { return nil }
+    guard let dsn = Bundle.main.object(forInfoDictionaryKey: "SENTRY_DSN") as? String else {
+      return nil
+    }
 
     SentrySDK.start { options in
       options.dsn = dsn

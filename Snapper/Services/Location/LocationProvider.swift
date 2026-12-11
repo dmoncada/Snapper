@@ -162,3 +162,9 @@ extension LocationProvider: CLLocationManagerDelegate {
     }
   }
 }
+
+extension LocationProviding where Self == LocationProvider {
+  static var oneTime: Self {
+    Self()
+  }
+}

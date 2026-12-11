@@ -84,14 +84,7 @@ private struct TestAlbumLocationSection: View {
   }
 }
 
-#Preview("Fail", traits: .withHistoryContext) {
-  let location: CLLocation = .newYork
-
-  TestAlbumLocationSection(location: location)
-    .padding()
-}
-
-#Preview("Live", traits: .withHistoryContext) {
+#Preview(traits: .withHistoryContext) {
   let location: CLLocation = .newYork
 
   TestAlbumLocationSection(location: location)
