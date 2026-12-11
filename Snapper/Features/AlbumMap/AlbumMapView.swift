@@ -35,36 +35,10 @@ struct AlbumMapView: View {
         centerOnLatest()
       }
       .overlay {
-        if snaps.isEmpty {
-          ThemeContentUnavailableView.empty(
-            .Spatial.stateEmptyAlbumsTitle,
-            description: .Spatial.stateEmptyAlbumsDescription,
-          )
-        } else if snaps.allSatisfy({ $0.mapCoordinate == nil }) {
-          ThemeContentUnavailableView.empty(
-            .Spatial.stateEmptyLocationsTitle,
-            description: .Spatial.stateEmptyLocationsDescription,
-          )
-        }
+        emptyView
       }
       .toolbar {
-        let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
-
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(.Spatial.buttonsShowAll, systemImage: "arrow.up.left.and.arrow.down.right") {
-            showAll()
-          }
-          .disabled(disabled)
-        }
-
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(.Spatial.buttonsShowLatest, systemImage: "location.fill") {
-            centerOnLatest()
-          }
-          .disabled(disabled)
-        }
+        toolbarContent
       }
       .sheet(item: $selectedSnap) { snap in
         AlbumDetailSheet(snap: snap)
@@ -72,6 +46,42 @@ struct AlbumMapView: View {
       .sheet(item: $selectedCluster) { cluster in
         AlbumClusterSheet(snaps: cluster.members.map(\.snap))
       }
+    }
+  }
+
+  @ViewBuilder
+  private var emptyView: some View {
+    if snaps.isEmpty {
+      ThemeContentUnavailableView.empty(
+        .Spatial.stateEmptyAlbumsTitle,
+        description: .Spatial.stateEmptyAlbumsDescription,
+      )
+    } else if snaps.allSatisfy({ $0.mapCoordinate == nil }) {
+      ThemeContentUnavailableView.empty(
+        .Spatial.stateEmptyLocationsTitle,
+        description: .Spatial.stateEmptyLocationsDescription,
+      )
+    }
+  }
+
+  @ViewBuilder
+  private var toolbarContent: some ToolbarContent {
+    let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
+
+    ToolbarItem(placement: .topBarTrailing) {
+      Button(.Spatial.buttonsShowAll, systemImage: "arrow.up.left.and.arrow.down.right") {
+        showAll()
+      }
+      .disabled(disabled)
+    }
+
+    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+    ToolbarItem(placement: .topBarTrailing) {
+      Button(.Spatial.buttonsShowLatest, systemImage: "location.fill") {
+        centerOnLatest()
+      }
+      .disabled(disabled)
     }
   }
 

@@ -31,6 +31,7 @@ struct AlbumSearchView: View {
 
             Button(.Search.buttonsSnap, systemImage: "camera") {
               isCameraPresented = true
+              isFocused = false
             }
             .buttonStyle(.theme)
           }
@@ -110,6 +111,7 @@ struct AlbumSearchView: View {
       guard canPresentCamera, let navigation else { return }
       navigation.deepLink = nil
       isCameraPresented = true
+      isFocused = false
     }
   }
 

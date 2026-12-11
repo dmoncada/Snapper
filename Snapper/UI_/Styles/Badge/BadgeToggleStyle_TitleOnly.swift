@@ -1,10 +1,10 @@
 import SwiftUI
 
-struct TitleOnlyBadgeToggleStyle: ToggleStyle {
+struct BadgeToggleStyle: ToggleStyle {
   private func textStyle(_ configuration: Configuration) -> some ShapeStyle {
     configuration.isOn
-      ? AnyShapeStyle(.themePrimary.inverted())
-      : AnyShapeStyle(.themePrimary)
+      ? .themePrimaryInverted
+      : .themePrimary
   }
 
   private func lineStyle(_ configuration: Configuration) -> some ShapeStyle {
@@ -36,22 +36,29 @@ struct TitleOnlyBadgeToggleStyle: ToggleStyle {
   }
 }
 
-extension ToggleStyle where Self == TitleOnlyBadgeToggleStyle {
-  static var titleOnlyBadge: Self {
+extension ToggleStyle where Self == BadgeToggleStyle {
+  static var badge: Self {
     Self()
   }
 }
 
 #if DEBUG
 #Preview {
-  @Previewable @State var isOn = false
+  @Previewable @State var isOn1 = false
+  @Previewable @State var isOn2 = false
 
   WithColorSchemes {
     VStack(spacing: 12) {
-      Toggle("Title Only", isOn: $isOn)
-        .toggleStyle(.titleOnlyBadge)
+      Toggle("Title and Icon", systemImage: "checkmark", isOn: $isOn1)
+        .toggleStyle(.badge)
+        .controlSize(.large)
+        .imageScale(.small)
+
+      Toggle("Title Only", isOn: $isOn2)
+        .toggleStyle(.badge)
         .controlSize(.small)
     }
+    .frame(maxWidth: .infinity)
     .padding()
   }
 }

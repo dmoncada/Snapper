@@ -3,8 +3,8 @@ import SwiftUI
 import WidgetKit
 
 struct AlbumCreationSheet: View {
-  @AppStorage(.storageKeys.autoLinkNearbyStore)
-  private var autoLinkStore = false
+  //  @AppStorage(.storageKeys.autoLinkNearbyStore)
+  //  private var autoLinkStore = true
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.modelContext) private var context
@@ -91,7 +91,7 @@ struct AlbumCreationSheet: View {
     }
 
     do {
-      let snap = Snap(album: draftAlbum, autoLinkStore: autoLinkStore)
+      let snap = Snap(album: draftAlbum)  // , autoLinkStore: autoLinkStore)
 
       draftContext.insert(snap)
 

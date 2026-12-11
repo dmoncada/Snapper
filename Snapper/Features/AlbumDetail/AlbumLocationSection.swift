@@ -46,7 +46,7 @@ struct AlbumLocationSection: View {
       }
       .disclosureGroupStyle(.theme(.surface1))
 
-      NearbyRecordStoresView(snap: snap, location: location)
+      // NearbyRecordStoresView(snap: snap, location: location)
     }
     .onChange(of: isExpanded, initial: true) { _, newValue in
       if newValue {
@@ -65,23 +65,36 @@ struct AlbumLocationSection: View {
   }
 }
 
-// #if DEBUG
-// import Logging
+#if DEBUG
+import Logging
+import SwiftData
 
-// #Preview("Fail") {
-//   let location: LocationStub = .newYork
+private struct TestAlbumLocationSection: View {
+  @Query(sort: \Snap.capturedAt, order: .reverse)
+  private var snaps: [Snap]
 
-//   AlbumLocationSection(location: location.location)
-//     .environment(\.recordStoreLocator, .fail(delay: .seconds(1)))
-//     .padding()
-// }
+  let location: CLLocation
 
-// #Preview("Live") {
-//   let logger: Logger = .preview("playground")
-//   let location: LocationStub = .newYork
+  var body: some View {
+    if let snap = snaps.first {
+      AlbumLocationSection(snap: snap, location: location)
+    } else {
+      ProgressView()
+    }
+  }
+}
 
-//   AlbumLocationSection(location: location.location)
-//     .environment(\.recordStoreLocator, .live(logger))
-//     .padding()
-// }
-// #endif
+#Preview("Fail", traits: .withHistoryContext) {
+  let location: CLLocation = .newYork
+
+  TestAlbumLocationSection(location: location)
+    .padding()
+}
+
+#Preview("Live", traits: .withHistoryContext) {
+  let location: CLLocation = .newYork
+
+  TestAlbumLocationSection(location: location)
+    .padding()
+}
+#endif

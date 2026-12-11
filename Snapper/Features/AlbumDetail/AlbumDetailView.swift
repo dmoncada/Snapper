@@ -213,7 +213,7 @@ private struct AlbumTrackSectionFooter: View {
 }
 
 private struct AlbumTrackRow: View {
-  @ScaledMetric(relativeTo: .body) private var scaledWidth = 24
+  @ScaledMetric(relativeTo: .body) private var scaledWidth = 20
 
   @Environment(\.previewPlayer) private var player
 
