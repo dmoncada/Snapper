@@ -9,7 +9,7 @@ protocol PreviewPlaying {
   var currentTime: TimeInterval { get }
   var progress: Double { get }
 
-  func play(_ url: URL, title: String?) async
+  func play(id: UUID, url: URL, title: String?) async
   func pause() async
   func toggle() async
   func stopImmediately() async
@@ -25,12 +25,14 @@ final class NullPreviewPlayer: PreviewPlaying {
 
   var progress: Double { 0 }
 
-  func play(_ url: URL, title: String? = nil) async {}
+  func play(id: UUID, url: URL, title: String?) async {}
   func pause() async {}
   func toggle() async {}
   func stopImmediately() async {}
 }
 
 extension PreviewPlaying where Self == NullPreviewPlayer {
-  static var null: Self { Self() }
+  static var null: Self {
+    Self()
+  }
 }

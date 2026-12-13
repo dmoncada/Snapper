@@ -237,20 +237,19 @@ private struct AlbumTrackRow: View {
   let index: Int
 
   var body: some View {
-    let isPlaying = track.title == player.preview?.title
+    let isPlaying = track.id == player.preview?.id
 
     Button {
-      guard let url = track.previewUrl else { return }
       interaction.toggle()
 
       Task {
         isPlaying
           ? await player.stopImmediately()
-          : await player.play(url, title: track.title)
+          : await player.play(track)
       }
     } label: {
       HStack(spacing: Spacing.sm) {
-        ProgressView(value: player.progress)
+        ProgressView(value: isPlaying ? player.progress : 0)
           .progressViewStyle(.playback(isPlaying: isPlaying))
 
         Text(verbatim: String(index + 1))
@@ -272,12 +271,24 @@ private struct AlbumTrackRow: View {
     }
     .buttonStyle(.plain)
     .sensoryFeedback(
-      .selection,
+      .impact(flexibility: .rigid, intensity: 1),
       trigger: interaction,
     )
     .containerValue(\.isActive, isPlaying)
     .animation(.easeInOut, value: isPlaying)
     .disabled(track.previewUrl == nil)
+  }
+}
+
+extension PreviewPlaying {
+  func play(_ track: Track) async {
+    if let trackUrl = track.previewUrl {
+      await play(
+        id: track.id,
+        url: trackUrl,
+        title: track.title,
+      )
+    }
   }
 }
 

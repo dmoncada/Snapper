@@ -3,31 +3,35 @@ import SwiftUI
 struct PlaybackProgressViewStyle: ProgressViewStyle {
   @Environment(\.isEnabled) private var isEnabled
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   @ScaledMetric(relativeTo: .body) private var scaledSize: CGFloat = 24
   @ScaledMetric(relativeTo: .body) private var scaledWidth: CGFloat = 2
 
   let isPlaying: Bool
+  let animation: Animation
 
   func makeBody(configuration: Configuration) -> some View {
-    ZStack {
+    let transition = reduceMotion ? nil : animation
+
+    return ZStack {
       if isEnabled {
         Circle()
           .fill(.clear)
-          .stroke(.secondary.opacity(0.25), lineWidth: scaledWidth)
-
-        Circle()
-          .trim(
-            from: 0,
-            to: isPlaying ? (configuration.fractionCompleted ?? 0) : 1,
-          )
           .stroke(
-            .primary,
-            style: StrokeStyle(
-              lineWidth: scaledWidth,
-              lineCap: .round,
-            ),
+            .secondary.opacity(0.25),
+            lineWidth: scaledWidth,
           )
-          .rotationEffect(.degrees(-90))
+
+        ProgressRing(
+          isActive: isPlaying,
+          progress: configuration.fractionCompleted ?? 0,
+          animation: transition,
+          strokeStyle: StrokeStyle(
+            lineWidth: scaledWidth,
+            lineCap: .round,
+          ),
+        )
       }
 
       Image(
@@ -38,6 +42,7 @@ struct PlaybackProgressViewStyle: ProgressViewStyle {
           : "play.slash"
       )
       .contentTransition(.symbolEffect)
+      .animation(transition, value: isPlaying)
       .scaleEffect(isEnabled ? 0.75 : 1)
     }
     .frame(
@@ -48,8 +53,14 @@ struct PlaybackProgressViewStyle: ProgressViewStyle {
 }
 
 extension ProgressViewStyle where Self == PlaybackProgressViewStyle {
-  static func playback(isPlaying: Bool) -> Self {
-    Self(isPlaying: isPlaying)
+  static func playback(
+    isPlaying: Bool,
+    animation: Animation = .easeInOut(duration: 0.35),
+  ) -> Self {
+    Self(
+      isPlaying: isPlaying,
+      animation: animation,
+    )
   }
 }
 

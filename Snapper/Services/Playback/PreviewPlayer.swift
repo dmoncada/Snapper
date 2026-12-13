@@ -1,4 +1,5 @@
 import AVFoundation
+import Logging
 import MediaPlayer
 import Observation
 
@@ -6,15 +7,20 @@ import Observation
 @Observable
 final class PreviewPlayer: PreviewPlaying {
   struct Preview: Equatable {
+    let id: UUID
     let url: URL
     let title: String
   }
 
-  init() {
+  init(logger: Logger = .current) {
+    self.logger = logger
+
     AVPlayer.isObservationEnabled = true
 
     configureRemoteCommands()
   }
+
+  private let logger: Logger
 
   private(set) var isPlaying = false
   private(set) var preview: Preview?
@@ -27,77 +33,97 @@ final class PreviewPlayer: PreviewPlaying {
   }
 
   private static let fadeDuration: TimeInterval = 1
+  private static let playbackTimeout: Duration = .seconds(10)
 
   @ObservationIgnored private var player: AVPlayer?
   @ObservationIgnored private var playbackId = UUID()
   @ObservationIgnored private var playbackTask: Task<Void, Never>?
+
+  @ObservationIgnored private var statusTask: Task<Void, Never>?
+  @ObservationIgnored private var failureTask: Task<Void, Never>?
+  @ObservationIgnored private var timeoutTask: Task<Void, Never>?
+  @ObservationIgnored private var sessionTask: Task<Void, any Error>?
+
   @ObservationIgnored private var timeObserver: Any?
 
-  func play(_ url: URL, title: String? = nil) async {
-    let id = UUID()
-    playbackId = id
-
-    do {
-      try await Self.activateSession()
-    } catch {
-      guard playbackId == id else { return }
-      await stopImmediately()
-      return
-    }
-
-    guard playbackId == id else { return }
-
-    playbackTask?.cancel()
-
-    let item = AVPlayerItem(url: url)
-    if let player {
-      player.replaceCurrentItem(with: item)
-    } else {
-      player = AVPlayer(playerItem: item)
-    }
+  func play(id: UUID, url: URL, title: String?) async {
+    teardownPlayback()
 
     preview = Preview(
+      id: id,
       url: url,
       title: title ?? url.deletingPathExtension().lastPathComponent,
     )
 
-    observePlayback(of: item, id: id)
+    let playbackId = UUID()
+    self.playbackId = playbackId
+    self.isPlaying = true
 
-    player?.volume = 0
-    player?.play()
-    isPlaying = true
+    setupTimeout(for: playbackId)
+
+    do {
+      try await activateSession(active: true)
+    } catch {
+      logger.error("Unable to activate session: \(error.localizedDescription)", error: error)
+      await stopImmediately()
+      return
+    }
+
+    guard self.playbackId == playbackId else { return }
+
+    let item = AVPlayerItem(url: url)
+    let player = AVPlayer(playerItem: item)
+    self.player = player
+    player.volume = 0
+
+    observePlayback(of: item, id: playbackId)
+
+    if isPlaying {
+      player.play()
+    }
 
     updateNowPlayingInfo()
   }
 
-  func pause() async {
+  func pause() {
     guard preview != nil, isPlaying else { return }
 
     player?.pause()
     isPlaying = false
+
+    timeoutTask.nullify()
     updateNowPlayingInfo()
   }
 
-  func toggle() async {
-    isPlaying
-      ? await pause()
-      : await resume()
-  }
-
-  private func resume() async {
-    if preview == nil || isPlaying {
-      return
-    }
+  private func resume() {
+    if preview == nil || isPlaying { return }
 
     player?.play()
     isPlaying = true
+
+    setupTimeout(for: playbackId)
     updateNowPlayingInfo()
+  }
+
+  func toggle() {
+    isPlaying
+      ? pause()
+      : resume()
   }
 
   func stopImmediately() async {
     playbackId = UUID()
-    playbackTask?.cancel()
-    playbackTask = nil
+
+    teardownPlayback()
+
+    try? await activateSession(active: false)
+  }
+
+  private func teardownPlayback() {
+    playbackTask.nullify()
+    statusTask.nullify()
+    failureTask.nullify()
+    timeoutTask.nullify()
 
     if let player, let timeObserver {
       player.removeTimeObserver(timeObserver)
@@ -114,10 +140,43 @@ final class PreviewPlayer: PreviewPlaying {
     currentTime = 0
 
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-
-    await Self.deactivateSession()
   }
 
+  private func setupTimeout(for id: UUID) {
+    guard timeoutTask == nil else { return }
+
+    timeoutTask = Task { @MainActor [weak self] in
+      do {
+        try await Task.sleep(for: Self.playbackTimeout)
+      } catch {
+        return
+      }
+
+      guard
+        let self,
+        self.isPlaying,
+        self.playbackId == id,
+        Task.isCancelled == false
+      else { return }
+
+      self.timeoutTask = nil
+
+      if self.player?.timeControlStatus == .playing {
+        return
+      }
+
+      logger.warning("Playback timed out for preview with ID: \(id).")
+      await stopImmediately()
+    }
+  }
+
+  //  private func fail(id: UUID, message: String) async {
+  //    if playbackId == id, let preview {
+  //      logger.info("Preview playback failed for \(preview.title): \(message)")
+  //      await stopImmediately()
+  //    }
+  //  }
+  //
   private func configureRemoteCommands() {
     let center = MPRemoteCommandCenter.shared()
 
@@ -141,7 +200,8 @@ final class PreviewPlayer: PreviewPlaying {
   }
 
   private func observePlayback(of item: AVPlayerItem, id: UUID) {
-    playbackTask?.cancel()
+    guard let player else { return }
+
     playbackTask = Task { @MainActor [weak self] in
       for await _ in NotificationCenter.default.notifications(
         named: AVPlayerItem.didPlayToEndTimeNotification,
@@ -149,14 +209,50 @@ final class PreviewPlayer: PreviewPlaying {
       ) {
         guard let self, self.playbackId == id else { return }
         await self.stopImmediately()
-        return
       }
     }
 
-    guard let player else { return }
+    failureTask = Task { @MainActor [weak self] in
+      for await notification in NotificationCenter.default.notifications(
+        named: AVPlayerItem.failedToPlayToEndTimeNotification,
+        object: item,
+      ) {
+        guard
+          let self,
+          self.playbackId == id,
+          let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey]
+            as? any Error
+        else { return }
 
-    if let timeObserver {
-      player.removeTimeObserver(timeObserver)
+        self.logger.error("Playback failed to finish: \(error.localizedDescription)", error: error)
+        await self.stopImmediately()
+      }
+    }
+
+    statusTask = Task { @MainActor [weak self] in
+      let statuses = Observations {
+        (
+          item.status,
+          player.status,
+          player.timeControlStatus,
+        )
+      }
+
+      for await (_, _, timeControlStatus) in statuses {
+        guard let self, self.playbackId == id else { return }
+
+        if let error = item.getError() ?? player.getError() {
+          self.logger.error("Playback failed: \(error.localizedDescription)", error: error)
+          await self.stopImmediately()
+          return
+        }
+
+        if self.isPlaying && timeControlStatus == .waitingToPlayAtSpecifiedRate {
+          self.setupTimeout(for: id)
+        } else if timeControlStatus == .playing {
+          self.timeoutTask.nullify()
+        }
+      }
     }
 
     timeObserver = player.addPeriodicTimeObserver(
@@ -175,7 +271,11 @@ final class PreviewPlayer: PreviewPlaying {
       else { return }
 
       Task { @MainActor [weak self] in
-        guard let self, self.playbackId == id else { return }
+        guard
+          let self,
+          self.playbackId == id,
+          self.player?.timeControlStatus == .playing
+        else { return }
 
         self.player?.volume = Self.fadeVolume(at: current, duration: duration)
         self.currentTime = current
@@ -199,7 +299,27 @@ final class PreviewPlayer: PreviewPlaying {
     ]
   }
 
-  private static func activateSession() async throws {
+  private func activateSession(active: Bool) async throws {
+    let previous = sessionTask
+
+    // Finish any earlier session change before activating or deactivating again.
+    let task = Task {
+      _ = await previous?.result
+
+      if active {
+        try await Self.activateSession()
+      } else {
+        await Self.deactivateSession()
+      }
+    }
+
+    sessionTask = task
+
+    try await task.value
+  }
+
+  @concurrent
+  private nonisolated static func activateSession() async throws {
     #if os(iOS)
     let session = AVAudioSession.sharedInstance()
 
@@ -219,7 +339,8 @@ final class PreviewPlayer: PreviewPlaying {
     #endif
   }
 
-  private static func deactivateSession() async {
+  @concurrent
+  private nonisolated static func deactivateSession() async {
     #if os(iOS)
     let session = AVAudioSession.sharedInstance()
 
@@ -236,8 +357,28 @@ final class PreviewPlayer: PreviewPlaying {
   }
 }
 
+extension Optional where Wrapped == Task<Void, Never> {
+  fileprivate mutating func nullify() {
+    take()?.cancel()
+  }
+}
+
+extension AVPlayer {
+  func getError() -> Error? {
+    status == .failed ? error : nil
+  }
+}
+
+extension AVPlayerItem {
+  func getError() -> Error? {
+    status == .failed ? error : nil
+  }
+}
+
 extension PreviewPlaying where Self == PreviewPlayer {
-  static var live: Self { Self() }
+  static var live: Self {
+    Self()
+  }
 }
 
 #if DEBUG
@@ -246,50 +387,61 @@ import SwiftUI
 private struct TestPreviewPlayer: View {
   @Environment(\.previewPlayer) private var player
 
-  private let titles = [
-    "Take a Bow",
-    "Starlight",
-    "Supermassive Black Hole",
-  ]
+  private struct SampleTrack: Identifiable {
+    let id: UUID
+    let url: URL
+    let title: String
+  }
 
-  private let urls = [
+  private static let urls = [
     "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b1/37/d2/b137d288-04c0-bdaf-9c93-e895a3931394/mzaf_8273800498014466621.plus.aac.p.m4a",
     "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/00/2c/2a/002c2a41-d59f-92a6-740a-35641b4e1e48/mzaf_9814325723002930170.plus.aac.p.m4a",
     "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/4a/63/764a63c0-9533-97ce-51a5-31a23b57f2eb/mzaf_3187296926844362175.plus.aac.p.m4a",
   ]
-  .compactMap(URL.init(string:))
+
+  private let tracks: [SampleTrack] = [
+    (Self.urls[0], "Take a Bow"),
+    (Self.urls[1], "Starlight"),
+    (Self.urls[2], "Supermassive Black Hole"),
+  ]
+  .compactMap { url, title in
+    URL(string: url)
+      .map {
+        SampleTrack(
+          id: UUID(),
+          url: $0,
+          title: title,
+        )
+      }
+  }
 
   var body: some View {
-    if titles.count == urls.count {
-      VStack {
-        ForEach(Array(zip(titles, urls)), id: \.1) { title, url in
-          let isPlaying = title == player.preview?.title
+    VStack {
+      ForEach(tracks) { track in
+        let isPlaying = track.id == player.preview?.id
 
-          Button {
-            Task {
-              isPlaying
-                ? await player.stopImmediately()
-                : await player.play(url, title: title)
-            }
-          } label: {
-            LabeledContent(title) {
-              ProgressView(value: player.progress)
-                .progressViewStyle(.playback(isPlaying: isPlaying))
-            }
-            .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .foregroundStyle(
+        Button {
+          Task {
             isPlaying
-              ? .themeRed
-              : .themePrimary
-          )
+              ? await player.stopImmediately()
+              : await player.play(id: track.id, url: track.url, title: track.title)
+          }
+        } label: {
+          LabeledContent(track.title) {
+            ProgressView(value: isPlaying ? player.progress : 0)
+              .progressViewStyle(.playback(isPlaying: isPlaying))
+          }
+          .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(
+          isPlaying
+            ? .themeRed
+            : .themePrimary
+        )
       }
-      .padding()
-    } else {
-      ProgressView()
     }
+    .padding()
   }
 }
 

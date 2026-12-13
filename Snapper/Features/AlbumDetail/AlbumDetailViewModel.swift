@@ -58,14 +58,16 @@ final class AlbumDetailViewModel {
     }
   }
 
-  func fetchSummary(for album: Album) async {
+  func fetchSummary(
+    for album: Album,
+    cutoff: Date = .now.subtracting(.months(1)),
+  ) async {
     guard let artist = album.artist else {
       assertionFailure("Received album with no artist, ID: \(album.discogsId)")
       summaryState = .failed(.init())
       return
     }
 
-    let cutoff: Date = .now.subtracting(.months(1))
     let needsArtistSummary = artist.summary.map { $0.fetchedAt < cutoff } ?? true
     let needsAlbumSummary = album.summary.map { $0.fetchedAt < cutoff } ?? true
 
@@ -100,10 +102,14 @@ final class AlbumDetailViewModel {
       let fetchedAt: Date = .now
 
       if let artistDto {
-        artist.summary = artist.summary?.refreshed(with: fetchedAt) ?? Summary(dto: artistDto)
+        artist.summary =
+          artist.summary?.refreshed(with: fetchedAt)
+          ?? Summary(dto: artistDto, fetchedAt: fetchedAt)
       }
       if let albumDto {
-        album.summary = album.summary?.refreshed(with: fetchedAt) ?? Summary(dto: albumDto)
+        album.summary =
+          album.summary?.refreshed(with: fetchedAt)
+          ?? Summary(dto: albumDto, fetchedAt: fetchedAt)
       }
 
       summaryState = .loaded((artist.summary, album.summary))
@@ -123,6 +129,7 @@ final class AlbumDetailViewModel {
     switch kind {
     case .artist(let artistId):
       response = try await apiClient.fetchArtistSummary(id: artistId)
+
     case .album(let albumId):
       response = try await apiClient.fetchAlbumSummary(id: albumId)
     }
