@@ -1,12 +1,18 @@
 import SwiftUI
 
 struct AlbumDetailScrollView: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   @Environment(AlbumDetailViewModel.self) private var vm
 
   let album: Album
   let snap: Snap?
 
   var body: some View {
+    let albumSummary = album.summary
+    let artistSummary = album.artist?.summary
+    let animation: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.25)
+
     ScrollView {
       VStack(spacing: 0) {
         AlbumHero(url: album.coverImageUrl)
@@ -15,12 +21,14 @@ struct AlbumDetailScrollView: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
           AlbumHeaderSection(album: album, snap: snap)
 
-          if let summary = album.artist?.summary {
-            AlbumWikipediaSection(summary, thumbnailUrl: album.artist?.thumbnailUrl)
+          if let artistSummary {
+            AlbumWikipediaSection(artistSummary, thumbnailUrl: album.artist?.thumbnailUrl)
+              .transition(.opacity)
           }
 
-          if let summary = album.summary {
-            AlbumWikipediaSection(summary)
+          if let albumSummary {
+            AlbumWikipediaSection(albumSummary)
+              .transition(.opacity)
           }
 
           if let snap, let location = snap.location {
@@ -31,6 +39,8 @@ struct AlbumDetailScrollView: View {
 
           AlbumTrackSection(vm: vm, musicUrl: album.musicUrl)
         }
+        .animation(animation, value: artistSummary != nil)
+        .animation(animation, value: albumSummary != nil)
         .padding(Padding.xl)
       }
     }

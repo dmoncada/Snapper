@@ -1,16 +1,16 @@
 import SwiftUI
 
-struct SheetCloseButton: ViewModifier {
+struct CloseButtonModifier: ViewModifier {
   @Environment(\.dismiss) private var dismiss
 
-  let placement: ToolbarItemPlacement
+  let role: ButtonRole
   let action: () -> Void
 
   func body(content: Content) -> some View {
     content
       .toolbar {
-        ToolbarItem(placement: placement) {
-          Button(role: .cancel) {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(role: role) {
             dismiss()
             action()
           }
@@ -21,12 +21,12 @@ struct SheetCloseButton: ViewModifier {
 
 extension View {
   func withCloseButton(
-    _ placement: ToolbarItemPlacement = .topBarLeading,
+    _ role: ButtonRole = .cancel,
     action: @escaping () -> Void = {},
   ) -> some View {
     modifier(
-      SheetCloseButton(
-        placement: placement,
+      CloseButtonModifier(
+        role: role,
         action: action,
       )
     )

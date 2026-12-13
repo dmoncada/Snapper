@@ -60,6 +60,7 @@ struct AlbumHistoryView: View {
         }
         .searchable(
           text: $vm.searchText,
+          placement: .navigationBarDrawer,
           prompt: .History.textfieldPlaceholder,
         )
         // .searchSuggestions {
