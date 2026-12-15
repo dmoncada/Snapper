@@ -8,5 +8,5 @@ Before running any `xctrace` command, read `references/xctrace-overview.md`. The
 
 # References
 
-- `references/xctrace-overview.md`: Read first whenever xctrace comes up. Covers refreshing the command surface with `xctrace help` and `man xctrace`, how a trace is organized (file, run, instrument and dynamic tracks, details), the `toc` → `list tracks` → `show` exploration flow, reading and arranging call trees, inspecting frames, symbolication, output sizes, and common pitfalls.
+- `references/xctrace-overview.md`: Read first whenever xctrace comes up. Covers refreshing the command surface with `xctrace help` and `man xctrace`, how a trace is organized (file, run, instrument and dynamic tracks, details), the `toc` → `list tracks` → `show` exploration flow, JSON output, reading and arranging call trees, inspecting frames, exploring object graphs, symbolication, output sizes, and common pitfalls.
 - `references/xctrace-hangs-triage.md`: Use when investigating app hangs, freezes, or unresponsive UI. Covers the hang severity tiers reported by `xctrace triage --style hangs`, telling busy hangs from blocked hangs, and common pitfalls when diagnosing them.
