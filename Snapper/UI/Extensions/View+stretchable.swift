@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Take from: https://livsycode.com/swiftui/stretchable-header-in-swiftui-for-vertical-and-horizontal-scrollview/
+// Taken from: https://livsycode.com/swiftui/stretchable-header-in-swiftui-for-vertical-and-horizontal-scrollview/
 extension View {
   func stretchable(
     axis: Axis = .vertical,

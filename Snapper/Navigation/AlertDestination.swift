@@ -39,7 +39,7 @@ extension AlertDestination {
   ) -> Self {
     Self(
       title: .errorTitle,
-      message: .init(stringLiteral: error.localizedDescription),
+      message: .string(error.localizedDescription),
       primary: .init(title: .toolsRetry, action: action),
       secondary: .cancel,
     )

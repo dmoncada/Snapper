@@ -58,7 +58,7 @@ struct ClusterViewportModifier<Item: Identifiable & Equatable>: ViewModifier {
 }
 
 extension View {
-  func withClustering<Item: Identifiable & Equatable>(
+  func mapClustering<Item: Identifiable & Equatable>(
     _ session: MapClusterSession<Item>,
     items: [Item],
   ) -> some View {

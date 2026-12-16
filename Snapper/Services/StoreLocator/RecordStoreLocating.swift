@@ -1,19 +1,20 @@
 import CoreLocation
 import Foundation
+import MapKit
 
 @MainActor
 protocol RecordStoreLocating {
-  func resolve(placeId: String) async throws -> RecordStoreCandidate?
+  func resolve(placeId: String) async throws -> MKMapItem?
 
   func locate(
     near location: CLLocation,
     within radius: Measurement<UnitLength>,
     limit: Int,
-  ) async throws -> [RecordStoreCandidate]
+  ) async throws -> [MKMapItem]
 }
 
 extension RecordStoreLocating {
-  func resolve(placeId: String) async throws -> RecordStoreCandidate? {
+  func resolve(placeId: String) async throws -> MKMapItem? {
     nil
   }
 }
@@ -23,7 +24,7 @@ struct NullRecordStoreLocator: RecordStoreLocating {
     near location: CLLocation,
     within radius: Measurement<UnitLength>,
     limit: Int,
-  ) async throws -> [RecordStoreCandidate] {
+  ) async throws -> [MKMapItem] {
     []
   }
 }
@@ -35,7 +36,7 @@ struct FailRecordStoreLocator: RecordStoreLocating {
     near location: CLLocation,
     within radius: Measurement<UnitLength>,
     limit: Int,
-  ) async throws -> [RecordStoreCandidate] {
+  ) async throws -> [MKMapItem] {
     try? await Task.sleep(for: delay)
     throw URLError(.badURL)
   }

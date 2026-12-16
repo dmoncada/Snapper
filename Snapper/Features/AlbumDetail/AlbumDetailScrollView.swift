@@ -31,13 +31,13 @@ struct AlbumDetailScrollView: View {
               .transition(.opacity)
           }
 
-          if let snap, let location = snap.location {
-            AlbumLocationSection(snap: snap, location: location)
+          if let snap {
+            AlbumLocationSection(snap: snap)
           }
 
           AlbumDetailSection(album: album, capturedAt: snap?.capturedAt)
 
-          AlbumTrackSection(vm: vm, musicUrl: album.musicUrl)
+          AlbumTrackSection(vm: vm, album: album)
         }
         .animation(animation, value: artistSummary != nil)
         .animation(animation, value: albumSummary != nil)

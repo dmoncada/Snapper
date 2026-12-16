@@ -84,12 +84,12 @@ extension Artist {
       .first { $0.allSatisfy(\.isASCII) }
       ?? name
 
-    return selectedName.removingDiscogsArtistSuffix()
+    return selectedName.removingDiscogsSuffix()
   }
 }
 
 extension String {
-  nonisolated func removingDiscogsArtistSuffix() -> String {
+  nonisolated func removingDiscogsSuffix() -> String {
     let suffix = #/\([0-9]+\)\z/#
 
     return
@@ -132,7 +132,12 @@ struct AlbumDetailSection: View {
       Section(.Detail.sectionsAboutHeader) {
         if let label = album.labels.first {
           LabeledContent(.Detail.labelsLabel) {
-            Text(.Detail.labelsSummary(label: label, count: album.labels.count - 1))
+            Text(
+              .Detail.labelsSummary(
+                label: label.removingDiscogsSuffix(),
+                count: album.labels.count - 1,
+              )
+            )
           }
         }
 
@@ -169,7 +174,7 @@ extension Date.FormatStyle {
 
 struct AlbumTrackSection: View {
   let vm: AlbumDetailViewModel
-  let musicUrl: URL?
+  let album: Album
 
   var body: some View {
     ThemeSection {
@@ -182,26 +187,55 @@ struct AlbumTrackSection: View {
           .progressViewStyle(.inline)
 
       case .failed(_):
-        Text(.Detail.stateFailed)  // TODO(dmoncada): add retry button.
+        RetryView(action: retry)
 
       case .loaded(let tracks) where tracks.isEmpty:
-        Text(.Detail.stateFailed)
+        RetryView(action: retry)
 
       case .loaded(let tracks):
-        Section {
-          ForEach(tracks.enumerated(), id: \.element.id) { index, track in
-            AlbumTrackRow(track: track, index: index)
-          }
-        } header: {
-          Text(.Detail.sectionsTracksHeader)
-        } footer: {
-          let anyPreview = tracks.contains { $0.previewUrl != nil }
-          if anyPreview {
-            AlbumTrackSectionFooter(musicUrl: musicUrl)
-          }
-        }
-        .labeledContentStyle(.withThemeFont)
+        TrackSection(tracks: tracks, musicUrl: album.musicUrl)
       }
+    }
+  }
+
+  private func retry() {
+    Task {
+      await vm.fetchTracks(for: album)
+    }
+  }
+
+  private struct RetryView: View {
+    let action: () -> Void
+
+    var body: some View {
+      HStack(spacing: Spacing.sm) {
+        Text(.Detail.sectionsTracksHeader)
+        Button(.toolsRetry, systemImage: "arrow.clockwise", action: action)
+          .labelStyle(.badge(appearance: .highlighted))
+          .buttonStyle(.plain)
+          .controlSize(.small)
+      }
+    }
+  }
+
+  private struct TrackSection: View {
+    let tracks: [Track]
+    let musicUrl: URL?
+
+    var body: some View {
+      Section {
+        ForEach(tracks.enumerated(), id: \.element.id) { index, track in
+          AlbumTrackRow(track: track, index: index)
+        }
+      } header: {
+        Text(.Detail.sectionsTracksHeader)
+      } footer: {
+        let anyPreview = tracks.contains { $0.previewUrl != nil }
+        if anyPreview {
+          AlbumTrackSectionFooter(musicUrl: musicUrl)
+        }
+      }
+      .labeledContentStyle(.withThemeFont)
     }
   }
 }

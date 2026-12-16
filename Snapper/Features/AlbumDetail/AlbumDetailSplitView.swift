@@ -33,9 +33,7 @@ struct AlbumDetailSplitView: View {
                 .transition(.opacity)
             }
 
-            if let location = snap.location {
-              AlbumLocationSection(snap: snap, location: location)
-            }
+            AlbumLocationSection(snap: snap)
           }
           .animation(animation, value: artistSummary != nil)
           .animation(animation, value: albumSummary != nil)
@@ -52,7 +50,7 @@ struct AlbumDetailSplitView: View {
         VStack {
           AlbumDetailSection(album: album, capturedAt: snap.capturedAt)
 
-          AlbumTrackSection(vm: vm, musicUrl: album.musicUrl)
+          AlbumTrackSection(vm: vm, album: album)
         }
         .padding(Padding.xl)
       }

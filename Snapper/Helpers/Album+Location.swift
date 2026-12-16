@@ -2,6 +2,10 @@ import MapKit
 import SwiftUI
 
 extension Snap {
+  var hasStore: Bool {
+    storePlaceId != nil
+  }
+
   var hasLocation: Bool {
     latitude != nil && longitude != nil
   }

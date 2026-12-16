@@ -92,7 +92,7 @@ final class MapClusterSession<Item: Identifiable> {
         points: newPoints,
         radius: radius,
       ),
-      !Task.isCancelled
+      Task.isCancelled == false
     else { return }
 
     settleTask?.cancel()
@@ -117,7 +117,9 @@ final class MapClusterSession<Item: Identifiable> {
     guard
       size.width > 0,
       size.height > 0,
-      rect.width.isFinite, rect.width > 0, rect.height.isFinite,
+      rect.width.isFinite,
+      rect.width > 0,
+      rect.height.isFinite,
       rect.height > 0
     else { return }
 
@@ -150,7 +152,7 @@ final class MapClusterSession<Item: Identifiable> {
     }
 
     viewport = Viewport(rect: rect, scale: scale)
-    refresh(animate: !reduceMotion)
+    refresh(animate: reduceMotion == false)
   }
 
   func screenOffset(
@@ -167,7 +169,10 @@ final class MapClusterSession<Item: Identifiable> {
       let end = proxy.convert(point.coordinate, to: .named(space))
     else { return .zero }
 
-    return CGSize(width: end.x - start.x, height: end.y - start.y)
+    return CGSize(
+      width: end.x - start.x,
+      height: end.y - start.y,
+    )
   }
 
   private func refresh(animate: Bool) {
@@ -199,7 +204,10 @@ final class MapClusterSession<Item: Identifiable> {
 
     let rect = viewport.rect
     let padded = Viewport(
-      rect: rect.insetBy(dx: -rect.width / 4, dy: -rect.height / 4),
+      rect: rect.insetBy(
+        dx: -rect.width / 4,
+        dy: -rect.height / 4,
+      ),
       scale: viewport.scale,
     )
 
@@ -210,9 +218,10 @@ final class MapClusterSession<Item: Identifiable> {
         index -> ClusterMarker<Item.ID>? in
         let node = hierarchy.nodes[index]
 
-        guard padded.contains(node.point), let first = node.leaves.first else {
-          return nil
-        }
+        guard
+          padded.contains(node.point),
+          let first = node.leaves.first
+        else { return nil }
 
         let id: ClusterMarker<Item.ID>.ID =
           node.leaves.count == 1
@@ -230,7 +239,7 @@ final class MapClusterSession<Item: Identifiable> {
       animate,
       let oldLevel,
       oldLevel != nextLevel,
-      !snapshot.isEmpty
+      snapshot.isEmpty == false
     else {
       if animate, oldLevel == nextLevel, snapshot.contains(where: { $0.motion != nil }) {
         let previous = Dictionary(
@@ -239,9 +248,10 @@ final class MapClusterSession<Item: Identifiable> {
 
         snapshot =
           next.map { marker in
-            guard let existing = previous[marker.id], !existing.isExiting else {
-              return marker
-            }
+            guard
+              let existing = previous[marker.id],
+              existing.isExiting == false
+            else { return marker }
 
             return existing
           }
@@ -270,7 +280,7 @@ final class MapClusterSession<Item: Identifiable> {
     var previousByMember: [Item.ID: ClusterMarker<Item.ID>] = [:]
     var nextByMember: [Item.ID: ClusterPoint] = [:]
 
-    for marker in snapshot where !marker.isExiting {
+    for marker in snapshot where marker.isExiting == false {
       for member in marker.members { previousByMember[member] = marker }
     }
 
@@ -281,7 +291,7 @@ final class MapClusterSession<Item: Identifiable> {
     }
 
     let entering = next.map { marker in
-      if let existing = previous[marker.id], !existing.isExiting {
+      if let existing = previous[marker.id], existing.isExiting == false {
         return existing
       }
 
@@ -308,7 +318,7 @@ final class MapClusterSession<Item: Identifiable> {
     }
 
     let exiting = snapshot.compactMap { marker -> ClusterMarker<Item.ID>? in
-      guard !nextIDs.contains(marker.id) else {
+      guard nextIDs.contains(marker.id) == false else {
         return nil
       }
 
@@ -336,6 +346,7 @@ final class MapClusterSession<Item: Identifiable> {
     }
 
     snapshot = entering + exiting
+
     settleTask?.cancel()
     settleTask = Task { [weak self] in
       do {
@@ -346,12 +357,12 @@ final class MapClusterSession<Item: Identifiable> {
         return
       }
 
-      guard let self, !Task.isCancelled else {
+      guard let self, Task.isCancelled == false else {
         return
       }
 
       snapshot = snapshot.compactMap { marker in
-        guard !marker.isExiting else {
+        if marker.isExiting {
           return nil
         }
 

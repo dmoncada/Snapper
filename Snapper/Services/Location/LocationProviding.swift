@@ -41,8 +41,18 @@ final class NullLocationProvider: LocationProviding {
 }
 
 extension CLLocation {
-  static let sanFrancisco = CLLocation(latitude: 37.7749, longitude: -122.4194)
-  static let newYork = CLLocation(latitude: 40.7128, longitude: -74.0060)
+  static let sanFrancisco = CLLocation(
+    latitude: 37.7749,
+    longitude: -122.4194,
+  )
+  static let seattle = CLLocation(
+    latitude: 47.60378,
+    longitude: 122.33077,
+  )
+  static let newYork = CLLocation(
+    latitude: 40.7128,
+    longitude: -74.0060,
+  )
 }
 
 @MainActor

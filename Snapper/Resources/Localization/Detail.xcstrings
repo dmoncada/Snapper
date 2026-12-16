@@ -217,6 +217,28 @@
         }
       }
     },
+    "sections.location.buttons.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Location"
+          }
+        }
+      }
+    },
+    "sections.location.buttons.pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick…"
+          }
+        }
+      }
+    },
     "sections.location.buttons.recenter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -394,18 +416,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Locating record stores nearby"
+            "value" : "Locating…"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Buscando tiendas de discos cercanas"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Recherche de disquaires à proximité"
           }
         }

@@ -79,6 +79,7 @@ private struct HistoryPreview: View {
       .environment(historyViewModel)
       .environment(\.navigation, .init())
       .environment(\.previewPlayer, .live)
+      .environment(\.recordStoreLocator, .live)
   }
 
   private static func resetDates(to date: Date, in context: ModelContext) throws {
@@ -94,6 +95,7 @@ private struct HistoryPreview: View {
       for snap in context.fetchAll(Snap.self) {
         snap.latitude = nil
         snap.longitude = nil
+        snap.storePlaceId = nil
       }
     }
   }

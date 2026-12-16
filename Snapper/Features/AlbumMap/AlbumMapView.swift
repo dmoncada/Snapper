@@ -1,56 +1,61 @@
 import MapKit
-import SwiftData
 import SwiftUI
 
 private typealias Cluster = MapCluster<MapClusterItem>
 
 struct AlbumMapView: View {
-  @Query(sort: \Snap.capturedAt, order: .reverse) private var snaps: [Snap]
-
   @State private var session = MapClusterSession<MapClusterItem>(
     coordinate: \.coordinate,
     radius: 96,
   )
 
-  @State private var position: MapCameraPosition = .automatic
+  @State private var vm = AlbumMapViewModel()
 
   @State private var selectedSnap: Snap?
   @State private var selectedCluster: Cluster?
 
   var body: some View {
     NavigationStack {
-      Map(position: $position) {
-        ClusterAnnotations(session) { cluster in
-          AnnotationContent(
-            cluster: cluster,
-            onSingle: { selectedSnap = $0 },
-            onCluster: { selectedCluster = $0 },
-          )
-        } label: { cluster in
-          AnnotationLabel(cluster: cluster)
+      DynamicQueryView(vm.descriptor) { snaps in
+        Map(position: $vm.position) {
+          ClusterAnnotations(session) { cluster in
+            AnnotationContent(
+              cluster: cluster,
+              onSingle: { selectedSnap = $0 },
+              onCluster: { selectedCluster = $0 },
+            )
+          } label: { cluster in
+            AnnotationLabel(cluster: cluster)
+          }
         }
-      }
-      .withClustering(session, items: snaps.compactMap(MapClusterItem.init))
-      .onAppear {
-        centerOnLatest()
-      }
-      .overlay {
-        emptyView
-      }
-      .toolbar {
-        toolbarContent
-      }
-      .sheet(item: $selectedSnap) { snap in
-        AlbumDetailSheet(snap: snap)
-      }
-      .sheet(item: $selectedCluster) { cluster in
-        AlbumClusterSheet(snaps: cluster.members.map(\.snap))
+        .mapClustering(session, items: snaps.compactMap(MapClusterItem.init))
+        .onAppear {
+          vm.centerOnLatest(snaps: snaps)
+        }
+        .overlay {
+          EmptyView(snaps: snaps)
+        }
+        .toolbar {
+          ToolbarLeading(vm: vm)
+        }
+        .toolbar {
+          ToolbarTrailing(vm: vm, snaps: snaps)
+        }
+        .sheet(item: $selectedSnap) { snap in
+          AlbumDetailSheet(snap: snap)
+        }
+        .sheet(item: $selectedCluster) { cluster in
+          AlbumClusterSheet(snaps: cluster.members.map(\.snap))
+        }
       }
     }
   }
+}
 
-  @ViewBuilder
-  private var emptyView: some View {
+private struct EmptyView: View {
+  let snaps: [Snap]
+
+  var body: some View {
     if snaps.isEmpty {
       ThemeContentUnavailableView.empty(
         .Spatial.stateEmptyAlbumsTitle,
@@ -63,14 +68,35 @@ struct AlbumMapView: View {
       )
     }
   }
+}
 
-  @ViewBuilder
-  private var toolbarContent: some ToolbarContent {
+private struct ToolbarLeading: ToolbarContent {
+  private typealias Mode = AlbumMapViewModel.Mode
+
+  @Bindable var vm: AlbumMapViewModel
+
+  var body: some ToolbarContent {
+    ToolbarItem(placement: .topBarLeading) {
+      Picker("Mode", selection: $vm.mode) {
+        ForEach(Mode.allCases) { mode in
+          Label(mode.resource, systemImage: mode.icon)
+            .tag(mode)
+        }
+      }
+    }
+  }
+}
+
+private struct ToolbarTrailing: ToolbarContent {
+  let vm: AlbumMapViewModel
+  let snaps: [Snap]
+
+  var body: some ToolbarContent {
     let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
 
     ToolbarItem(placement: .topBarTrailing) {
       Button(.Spatial.buttonsShowAll, systemImage: "arrow.up.left.and.arrow.down.right") {
-        showAll()
+        vm.showAll(snaps: snaps)
       }
       .disabled(disabled)
     }
@@ -79,51 +105,9 @@ struct AlbumMapView: View {
 
     ToolbarItem(placement: .topBarTrailing) {
       Button(.Spatial.buttonsShowLatest, systemImage: "location.fill") {
-        centerOnLatest()
+        vm.centerOnLatest(snaps: snaps)
       }
       .disabled(disabled)
-    }
-  }
-
-  private func centerOnLatest() {
-    guard let location = snaps.lazy.compactMap(\.location).first else {
-      return
-    }
-
-    position = location.position(across: .kilometers(0.5))
-  }
-
-  private func showAll() {
-    let coordinates = snaps.compactMap(\.mapCoordinate)
-
-    guard let first = coordinates.first else {
-      return
-    }
-
-    var rect = MKMapRect(
-      origin: MKMapPoint(first),
-      size: MKMapSize(width: 0, height: 0),
-    )
-
-    for coordinate in coordinates.dropFirst() {
-      let point = MKMapPoint(coordinate)
-      rect = rect.union(
-        MKMapRect(
-          origin: point,
-          size: MKMapSize(width: 0, height: 0),
-        )
-      )
-    }
-
-    if coordinates.count == 1 {
-      centerOnLatest()
-    } else {
-      position = .rect(
-        rect.insetBy(
-          dx: -rect.width * 0.3,
-          dy: -rect.height * 0.3,
-        )
-      )
     }
   }
 }

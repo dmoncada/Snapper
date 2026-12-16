@@ -3,6 +3,12 @@ import Logging
 import MapKit
 
 struct MapKitRecordStoreLocator: RecordStoreLocating {
+  @MainActor
+  private final class ResultsCollector {
+    var items: [MKMapItem] = []
+    var error: (any Error)?
+  }
+
   private static let searchQueries = [
     "record stores",
     "vinyl record shops",
@@ -19,7 +25,7 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     near location: CLLocation,
     within radius: Measurement<UnitLength>,
     limit: Int,
-  ) async throws -> [RecordStoreCandidate] {
+  ) async throws -> [MKMapItem] {
     guard limit > 0 else { return [] }
 
     let radiusInMeters = radius.converted(to: .meters).value
@@ -44,13 +50,12 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
       ],
     )
 
-    // Execute all searches concurrently.
-    let results = try await withThrowingTaskGroup(
-      of: Result<[RecordStoreCandidate], any Error>.self,
-      returning: [[RecordStoreCandidate]].self,
-    ) { group in
+    // The requests overlap while their non-Sendable map items stay on the main actor.
+    let collector = ResultsCollector()
+
+    try await withThrowingTaskGroup(of: Void.self) { group in
       for query in Self.searchQueries {
-        group.addTask {
+        group.addTask { @MainActor @Sendable in
           try Task.checkCancellation()
 
           do {
@@ -69,59 +74,52 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
               ],
             )
 
-            return .success(candidates)
+            collector.items.append(contentsOf: candidates)
           } catch let error as MKError where error.code == .placemarkNotFound {
-            return .success([])
+            try Task.checkCancellation()
           } catch is CancellationError {
             throw CancellationError()
           } catch {
             // Preserve partial results for ordinary search failures.
             try Task.checkCancellation()
 
+            collector.error = collector.error ?? error
+
             logger.error(
               "Record store search failed.",
+              error: error,
               metadata: [
                 "query": "\(query)",
                 "error": "\(error)",
               ],
             )
-
-            return .failure(error)
           }
         }
       }
 
-      var results: [[RecordStoreCandidate]] = []
-      var firstError: (any Error)?
-
-      for try await result in group {
-        switch result {
-        case .success(let candidates):
-          results.append(candidates)
-
-        case .failure(let error):
-          firstError = firstError ?? error
-        }
-      }
-
-      if results.allSatisfy(\.isEmpty), let firstError {
-        throw firstError
-      }
-
-      return results
+      for try await _ in group {}
     }
 
     try Task.checkCancellation()
 
+    if collector.items.isEmpty, let error = collector.error {
+      throw error
+    }
+
+    let items = collector.items
+
     // Merge and deduplicate.
     var seen = Set<String>()
-    var unique: [RecordStoreCandidate] = []
+    var unique: [MKMapItem] = []
 
-    for candidate in results.flatMap({ $0 }) {
-      let keys = candidate.alternatePlaceIds.union([candidate.id])
+    for candidate in items {
+      let keys =
+        Set(candidate.alternateIdentifiers.map(\.rawValue)).union([candidate.stableId])
+
       if seen.isDisjoint(with: keys) {
         unique.append(candidate)
       }
+
       seen.formUnion(keys)
     }
 
@@ -129,7 +127,7 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     let nearby =
       unique
       .sorted {
-        $0.distance(from: location) < $1.distance(from: location)
+        $0.location.distance(from: location) < $1.location.distance(from: location)
       }
       .prefix(limit)
       .map { $0 }
@@ -137,7 +135,7 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     logger.info(
       "Nearby record store search completed.",
       metadata: [
-        "total_results": "\(results.flatMap { $0 }.count)",
+        "total_results": "\(items.count)",
         "unique_results": "\(unique.count)",
         "returned_results": "\(nearby.count)",
       ],
@@ -146,16 +144,14 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     return nearby
   }
 
-  func resolve(placeId: String) async throws -> RecordStoreCandidate? {
+  func resolve(placeId: String) async throws -> MKMapItem? {
     guard let identifier = MKMapItem.Identifier(rawValue: placeId) else {
       return nil
     }
 
     do {
       let request = MKMapItemRequest(mapItemIdentifier: identifier)
-      let item = try await request.mapItem
-
-      return Self.makeCandidate(for: item, resolvedPlaceId: placeId)
+      return try await request.mapItem
     } catch let error as MKError where error.code == .placemarkNotFound {
       return nil
     }
@@ -166,62 +162,26 @@ struct MapKitRecordStoreLocator: RecordStoreLocating {
     region: MKCoordinateRegion,
     center: CLLocation,
     radius: CLLocationDistance,
-  ) async throws -> [RecordStoreCandidate] {
+  ) async throws -> [MKMapItem] {
     let request = MKLocalSearch.Request()
     request.naturalLanguageQuery = query
+    // request.pointOfInterestFilter = .init(including: [.store])
     request.resultTypes = .pointOfInterest
     request.region = region
 
     let response = try await MKLocalSearch(request: request).start()
     try Task.checkCancellation()
 
-    return response.mapItems.compactMap { item in
-      let distance = center.distance(from: item.location)
-      guard distance <= radius else { return nil }
-      return makeCandidate(for: item)
+    return response.mapItems.filter { item in
+      center.distance(from: item.location) <= radius
     }
-  }
-
-  private static func makeCandidate(
-    for item: MKMapItem,
-    resolvedPlaceId: String? = nil,
-  ) -> RecordStoreCandidate {
-    let placeId = item.identifier?.rawValue ?? resolvedPlaceId
-    let id = placeId ?? makeId(name: item.name, location: item.location)
-
-    return RecordStoreCandidate(
-      id: id,
-      placeId: placeId,
-      alternatePlaceIds: Set(item.alternateIdentifiers.map(\.rawValue)),
-
-      name: item.name ?? "Unknown store",
-      latitude: item.location.coordinate.latitude,
-      longitude: item.location.coordinate.longitude,
-      phoneNumber: item.phoneNumber,
-      website: item.url,
-      address: item.address?.fullAddress,
-    )
-  }
-
-  private static func makeId(
-    name: String?,
-    location: CLLocation,
-  ) -> String {
-    let normalizedName = (name ?? "")
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-      .lowercased()
-
-    return [
-      normalizedName,
-      String((location.coordinate.latitude * 100_000).rounded()),
-      String((location.coordinate.longitude * 100_000).rounded()),
-    ]
-    .joined(separator: "|")
   }
 }
 
 extension RecordStoreLocating where Self == MapKitRecordStoreLocator {
-  static var live: Self { Self() }
+  static var live: Self {
+    Self()
+  }
 
   static func live(_ logger: Logger = .current) -> Self {
     Self(logger: logger)

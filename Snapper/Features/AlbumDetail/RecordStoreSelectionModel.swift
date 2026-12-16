@@ -1,12 +1,13 @@
 import CoreLocation
+import MapKit
 import Observation
 
 struct RecordStoreError: LocalizedError {}
 
 @MainActor
 @Observable
-final class NearbyRecordStoresModel {
-  typealias RecordStoreResult = [RecordStoreCandidate]
+final class RecordStoreSelectionModel {
+  typealias RecordStoreResult = [MKMapItem]
 
   private(set) var state:
     LoadingState<
@@ -14,10 +15,10 @@ final class NearbyRecordStoresModel {
       RecordStoreError
     > = .ready
 
-  private(set) var resolvedStore: RecordStoreCandidate?
+  private(set) var resolvedStore: MKMapItem?
   private(set) var unavailablePlaceId: String?
 
-  var candidates: [RecordStoreCandidate] {
+  var candidates: [MKMapItem] {
     state.entity ?? []
   }
 

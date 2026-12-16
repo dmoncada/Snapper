@@ -170,13 +170,6 @@ final class PreviewPlayer: PreviewPlaying {
     }
   }
 
-  //  private func fail(id: UUID, message: String) async {
-  //    if playbackId == id, let preview {
-  //      logger.info("Preview playback failed for \(preview.title): \(message)")
-  //      await stopImmediately()
-  //    }
-  //  }
-  //
   private func configureRemoteCommands() {
     let center = MPRemoteCommandCenter.shared()
 

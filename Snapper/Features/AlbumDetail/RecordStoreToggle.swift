@@ -1,14 +1,13 @@
-import Foundation
-import MapKit
 import SwiftUI
 
 struct RecordStoreToggle: View {
   @Environment(\.locale) private var locale
 
-  let title: String
+  @ScaledMetric(relativeTo: .body) private var scaledWidth = 180
+
+  let title: LocalizedStringResource
 
   var distance: Measurement<UnitLength>?
-  var isUnavailable = false
 
   @Binding var isOn: Bool
 
@@ -17,21 +16,19 @@ struct RecordStoreToggle: View {
       Label {
         HStack(spacing: Spacing.xs) {
           Text(title)
+            .frame(maxWidth: scaledWidth)
 
           if let distance {
-            Text(verbatim: "∙")
-            Text(
-              distance.formatted(
-                .measurement(width: .narrow, usage: .road)
-                  .locale(locale)
+            Group {
+              Text(verbatim: "∙")
+              Text(
+                distance.formatted(
+                  .measurement(width: .narrow, usage: .road)
+                    .locale(locale)
+                )
               )
-            )
-            .font(.zillaSlab(.caption).weight(.ultraLight))
-          }
-
-          if isUnavailable {
-            Image(systemName: "exclamationmark.circle")
-              .foregroundStyle(.secondary)
+            }
+            .fontWeight(.ultraLight)
           }
         }
       } icon: {
@@ -46,8 +43,6 @@ struct RecordStoreToggle: View {
           : .default,
       )
     )
-    .controlSize(.small)
-    .imageScale(.small)
   }
 }
 
@@ -60,7 +55,7 @@ struct RecordStoreToggle: View {
 
   ForEach(items.enumerated(), id: \.element.title) { index, item in
     RecordStoreToggle(
-      title: item.title,
+      title: .string(item.title),
       distance: .meters(item.distance),
       isOn: Binding(
         get: { items[index].value },

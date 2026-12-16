@@ -69,7 +69,7 @@ struct AlbumHistoryView: View {
         //   }
         // }
         .toolbar {
-          albumHistoryToolbar {
+          AlbumHistoryToolbar(vm: vm) {
             let count = vm.selectedIds.count
             alert = AlertDestination(
               title: .alertsHistoryDeleteTitle(count: count),
@@ -142,11 +142,11 @@ private struct EmptyStateButton: View {
   }
 }
 
-extension AlbumHistoryView {
-  @ToolbarContentBuilder
-  private func albumHistoryToolbar(
-    deleteAction: @escaping () -> Void
-  ) -> some ToolbarContent {
+private struct AlbumHistoryToolbar: ToolbarContent {
+  let vm: AlbumHistoryViewModel
+  let deleteAction: () -> Void
+
+  var body: some ToolbarContent {
     if vm.isSelecting {
       if vm.allSelected {
         ToolbarItem(placement: .topBarLeading) {

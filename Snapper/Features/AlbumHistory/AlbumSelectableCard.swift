@@ -93,9 +93,9 @@ private struct AlbumMetadata: View {
   let snap: Snap
 
   private var iconName: String {
-    snap.storePlaceId == nil
-      ? "location"
-      : "storefront"
+    snap.hasStore
+      ? "storefront"
+      : "location"
   }
 
   var body: some View {
@@ -105,7 +105,7 @@ private struct AlbumMetadata: View {
         .foregroundStyle(.themeSurface1)
         .opacity(snap.isFavorite ? 1 : 0)
 
-      if snap.location != nil {
+      if snap.hasStore || snap.hasLocation {
         Image(systemName: iconName)
           .symbolVariant(.circle.fill)
           .symbolRenderingMode(.palette)

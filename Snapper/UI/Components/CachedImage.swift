@@ -109,7 +109,7 @@ private struct CachedImageContent: View {
     case .failure:
       placeholder
         .overlay {
-          Image(systemName: "xmark.circle")
+          Image(systemName: "photo.slash")
         }
 
     case .success(let image):
