@@ -23,25 +23,24 @@
         }
       }
     },
-    "cluster.map.label" : {
+    "cluster.label.multipleAlbums" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$(count)lld Albums"
+            "value" : "Multiple Albums"
           }
-        },
-        "es" : {
+        }
+      }
+    },
+    "cluster.label.multipleStores" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$(count)lld ÁLBUMES"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$(count)lld ALBUMS"
+            "state" : "translated",
+            "value" : "Multiple Stores"
           }
         }
       }

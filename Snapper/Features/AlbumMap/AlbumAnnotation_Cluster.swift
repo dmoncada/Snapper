@@ -4,17 +4,14 @@ struct AlbumClusterAnnotation: View {
   let count: Int
   let action: () -> Void
 
-  private let iconSize: CGFloat = 24
   private let frameSize: CGFloat = 52
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: "music.note.square.stack.fill")
-        .resizable()
-        .scaledToFit()
-        .frame(width: iconSize, height: iconSize)
-        .foregroundStyle(.themePrimaryActive)
+      Text(count, format: .number)
         .frame(width: frameSize, height: frameSize)
+        .foregroundStyle(.themePrimaryActive)
+        .font(Typography.Content.body)
         .background(.themeSurface1)
         .outline(
           .circle,

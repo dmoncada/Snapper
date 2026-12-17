@@ -165,9 +165,7 @@ final class MapClusterSession<Item: Identifiable> {
   func screenOffset(
     from anchor: ClusterPoint,
     to point: ClusterPoint,
-  )
-    -> CGSize
-  {
+  ) -> CGSize {
     guard
       anchor != point,
       let proxy,

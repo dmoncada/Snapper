@@ -27,6 +27,11 @@ final class AlbumSpatialViewModel {
     }
   }
 
+  enum StoreLabel {
+    case name(String)
+    case multiple
+  }
+
   enum EmptyState {
     case noAlbums
     case noStores
@@ -34,6 +39,9 @@ final class AlbumSpatialViewModel {
 
   var mode: Mode = .albums
   var position: MapCameraPosition = .automatic
+
+  var selectedSnap: Snap?
+  var selectedCluster: MapCluster<MapClusterItem>?
 
   private var logger: Logger
   private var context: ModelContext
@@ -56,7 +64,9 @@ final class AlbumSpatialViewModel {
 
     switch mode {
     case .albums:
-      predicate = #Predicate { _ in true }
+      predicate = #Predicate { snap in
+        snap.latitude != nil && snap.longitude != nil
+      }
 
     case .stores:
       predicate = #Predicate { snap in
@@ -150,17 +160,18 @@ final class AlbumSpatialViewModel {
       : []
   }
 
-  func store(for cluster: MapCluster<MapClusterItem>) -> MKMapItem? {
-    let members = cluster.members
+  func storeLabel(for cluster: MapCluster<MapClusterItem>) -> StoreLabel {
+    let placeIds = Set(cluster.members.compactMap(\.snap.storePlaceId))
 
-    guard
-      mode == .stores,
-      members.count > 1,
-      let placeId = members.first?.snap.storePlaceId,
-      members.allSatisfy({ $0.snap.storePlaceId == placeId })
-    else { return nil }
+    if placeIds.count > 1 {
+      return .multiple
+    }
 
-    return resolvedStores[placeId]
+    if let placeId = placeIds.first, let name = resolvedStores[placeId]?.name {
+      return .name(name)
+    }
+
+    return .multiple  // TODO(dmoncada): handle corner case.
   }
 
   func centerOnLatest(items: [MapClusterItem]) {

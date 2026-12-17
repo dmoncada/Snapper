@@ -46,7 +46,7 @@ import MapKit
     Annotation("The Now Now", coordinate: single) {
       AlbumSingleAnnotation(title: "The Now Now", thumbnailUrl: url) {}
     }
-    Annotation("6 Albums", coordinate: cluster) {
+    Annotation("Multiple Albums", coordinate: cluster) {
       AlbumClusterAnnotation(count: 6) {}
     }
   }

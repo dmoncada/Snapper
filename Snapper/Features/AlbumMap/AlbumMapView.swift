@@ -10,9 +10,6 @@ struct AlbumMapView: View {
 
   @State private var session = MapClusterSession<MapClusterItem>(radius: 96)
 
-  @State private var selectedSnap: Snap?
-  @State private var selectedCluster: Cluster?
-
   var body: some View {
     NavigationStack {
       DynamicQueryView(vm.descriptor) { snaps in
@@ -22,13 +19,9 @@ struct AlbumMapView: View {
 
         Map(position: $vm.position) {
           ClusterAnnotations(session) { cluster in
-            AnnotationContent(
-              cluster: cluster,
-              onSingle: { selectedSnap = $0 },
-              onCluster: { selectedCluster = $0 },
-            )
+            AnnotationContent(cluster: cluster, vm: vm)
           } label: { cluster in
-            AnnotationLabel(cluster: cluster)
+            AnnotationLabel(cluster: cluster, vm: vm)
           }
         }
         .mapClustering(session, items: items)
@@ -47,10 +40,10 @@ struct AlbumMapView: View {
         .toolbar {
           MapControls(vm: vm, items: items)
         }
-        .sheet(item: $selectedSnap) { snap in
+        .sheet(item: $vm.selectedSnap) { snap in
           AlbumDetailSheet(snap: snap)
         }
-        .sheet(item: $selectedCluster) { cluster in
+        .sheet(item: $vm.selectedCluster) { cluster in
           AlbumClusterSheet(snaps: cluster.members.map(\.snap))
         }
       }
@@ -82,8 +75,6 @@ private struct EmptyState: View {
 }
 
 private struct ModePicker: ToolbarContent {
-  private typealias Mode = AlbumSpatialViewModel.Mode
-
   @Bindable var vm: AlbumSpatialViewModel
 
   private let placement: ToolbarItemPlacement
@@ -96,14 +87,16 @@ private struct ModePicker: ToolbarContent {
     self.placement = placement
   }
 
+  private var isStore: Binding<Bool> {
+    Binding(
+      get: { vm.mode == .stores },
+      set: { vm.mode = $0 ? .stores : .albums },
+    )
+  }
+
   var body: some ToolbarContent {
     ToolbarItem(placement: placement) {
-      Picker("Mode", selection: $vm.mode) {
-        ForEach(Mode.allCases) { mode in
-          Label(mode.resource, systemImage: mode.icon)
-            .tag(mode)
-        }
-      }
+      Toggle("Mode", systemImage: "storefront", isOn: isStore)
     }
   }
 }
@@ -141,17 +134,16 @@ private struct MapControls: ToolbarContent {
 
 private struct AnnotationContent: View {
   let cluster: Cluster
-  let onSingle: (Snap) -> Void
-  let onCluster: (Cluster) -> Void
+  let vm: AlbumSpatialViewModel
 
   var body: some View {
-    if let snap = cluster.singleItem?.snap {
+    if vm.mode == .albums, let snap = cluster.singleItem?.snap {
       AlbumSingleAnnotation(title: snap.album.title, thumbnailUrl: snap.album.thumbnailUrl) {
-        onSingle(snap)
+        vm.selectedSnap = snap
       }
     } else {
       AlbumClusterAnnotation(count: cluster.count) {
-        onCluster(cluster)
+        vm.selectedCluster = cluster
       }
     }
   }
@@ -159,12 +151,23 @@ private struct AnnotationContent: View {
 
 private struct AnnotationLabel: View {
   let cluster: Cluster
+  let vm: AlbumSpatialViewModel
 
   var body: some View {
-    if let title = cluster.singleItem?.snap.album.title {
-      Text(verbatim: title)
+    let label = vm.storeLabel(for: cluster)
+
+    if vm.mode == .albums {
+      if let title = cluster.singleItem?.snap.album.title {
+        Text(verbatim: title)
+      } else {
+        Text(.Spatial.clusterLabelMultipleAlbums)
+      }
     } else {
-      Text(.Spatial.clusterMapLabel(count: cluster.count))
+      if case .name(let name) = label {
+        Text(verbatim: name)
+      } else {
+        Text(.Spatial.clusterLabelMultipleStores)
+      }
     }
   }
 }
@@ -229,7 +232,7 @@ private struct AlbumDetailSheet: View {
 }
 
 #if DEBUG
-#Preview("Empty", traits: .withoutData) {
+#Preview("Empty", traits: .withHistoryContext(kind: .empty)) {
   AlbumMapView()
 }
 #Preview("None", traits: .withHistoryContext(kind: .resetLocations)) {
