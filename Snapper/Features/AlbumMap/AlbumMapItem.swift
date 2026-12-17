@@ -6,8 +6,8 @@ struct MapClusterItem: Identifiable, Equatable {
 
   var id: UUID { snap.id }
 
-  init?(_ snap: Snap) {
-    guard let coordinate = snap.mapCoordinate else {
+  init?(_ snap: Snap, coordinate: CLLocationCoordinate2D?) {
+    guard let coordinate, coordinate.isValid else {
       return nil
     }
 
@@ -21,3 +21,5 @@ struct MapClusterItem: Identifiable, Equatable {
       && lhs.coordinate.longitude == rhs.coordinate.longitude
   }
 }
+
+extension MapClusterItem: Locatable {}

@@ -24,6 +24,29 @@
         }
       }
     },
+    "labels.captured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Identificado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Identifié"
+          }
+        }
+      }
+    },
     "labels.country" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -66,29 +89,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Label"
-          }
-        }
-      }
-    },
-    "labels.recognized" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recognized"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identificado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identifié"
           }
         }
       }

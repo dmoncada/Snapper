@@ -13,6 +13,7 @@ struct TestDependencies: AppDependencies {
   let searchViewModel: AlbumSearchViewModel
   let detailViewModel: AlbumDetailViewModel
   let historyViewModel: AlbumHistoryViewModel
+  let spatialViewModel: AlbumSpatialViewModel
   let locationCoordinator: AlbumLocationCaptureCoordinator
 
   init(limit: Int = 10) {
@@ -26,7 +27,9 @@ struct TestDependencies: AppDependencies {
       fatalError("Unable to create schema.")
     }
 
-    LoggingSystem.bootstrap({ _ in SwiftLogNoOpLogHandler() })
+    LoggingSystem.bootstrap { _ in
+      SwiftLogNoOpLogHandler()
+    }
 
     modelContainer = historyContainer
 
@@ -40,9 +43,12 @@ struct TestDependencies: AppDependencies {
     locationProvider = .null
     recordStoreLocator = .live
 
+    let context = modelContainer.mainContext
+
     searchViewModel = .init(apiClient: searchClient, recognizer: imageRecognizer)
     detailViewModel = .init(apiClient: historyClient)
-    historyViewModel = .init(context: historyContainer.mainContext)
+    historyViewModel = .init(context: context)
+    spatialViewModel = .init(context: context, storeLocator: recordStoreLocator)
     locationCoordinator = .init(locator: locationProvider, storeLocator: recordStoreLocator)
   }
 }

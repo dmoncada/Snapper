@@ -15,6 +15,7 @@ final class AppState {
   let searchViewModel: AlbumSearchViewModel
   let detailViewModel: AlbumDetailViewModel
   let historyViewModel: AlbumHistoryViewModel
+  let spatialViewModel: AlbumSpatialViewModel
   let locationCoordinator: AlbumLocationCaptureCoordinator
 
   init() {
@@ -37,6 +38,7 @@ final class AppState {
     searchViewModel = dependencies.searchViewModel
     detailViewModel = dependencies.detailViewModel
     historyViewModel = dependencies.historyViewModel
+    spatialViewModel = dependencies.spatialViewModel
     locationCoordinator = dependencies.locationCoordinator
   }
 }

@@ -1,10 +1,11 @@
+import Logging
 import MapKit
 import SwiftData
 import SwiftUI
 
 @MainActor
 @Observable
-final class AlbumMapViewModel {
+final class AlbumSpatialViewModel {
   enum Mode: String, Identifiable, CaseIterable {
     case albums
     case stores
@@ -26,8 +27,29 @@ final class AlbumMapViewModel {
     }
   }
 
+  enum EmptyState {
+    case noAlbums
+    case noStores
+  }
+
   var mode: Mode = .albums
   var position: MapCameraPosition = .automatic
+
+  private var logger: Logger
+  private var context: ModelContext
+  private var locator: RecordStoreLocating
+
+  private var resolvedStores: [String: MKMapItem] = [:]
+
+  init(
+    logger: Logger = .current,
+    context: ModelContext,
+    storeLocator: RecordStoreLocating,
+  ) {
+    self.logger = logger
+    self.context = context
+    self.locator = storeLocator
+  }
 
   var descriptor: FetchDescriptor<Snap> {
     let predicate: Predicate<Snap>
@@ -52,28 +74,120 @@ final class AlbumMapViewModel {
     )
   }
 
-  func centerOnLatest(snaps: [Snap]) {
-    guard let location = snaps.lazy.compactMap(\.location).first else {
+  var albumCount: Int {
+    context.getCount(for: Snap.self)
+  }
+
+  var filteredCount: Int {
+    context.getCount(using: descriptor)
+  }
+
+  var emptyState: EmptyState? {
+    if albumCount == 0 {
+      return .noAlbums
+    }
+
+    if filteredCount == 0 {
+      return .noStores
+    }
+
+    return nil
+  }
+
+  func resolveStores(for placeIds: Set<String>) async {
+    let maxConcurrentRequests = 3
+
+    let pending = placeIds.filter {
+      resolvedStores[$0] == nil
+    }
+
+    await withTaskGroup(of: Void.self) { group in
+      for (index, placeId) in pending.enumerated() {
+        if index >= maxConcurrentRequests {
+          _ = await group.next()
+        }
+
+        if Task.isCancelled {
+          group.cancelAll()
+          break
+        }
+
+        group.addTask { @MainActor @Sendable in
+          guard
+            let store = try? await self.locator.resolve(placeId: placeId),
+            Task.isCancelled == false
+          else { return }
+
+          self.resolvedStores[placeId] = store
+        }
+      }
+    }
+  }
+
+  func mapItems(for snaps: [Snap]) -> [MapClusterItem] {
+    snaps.compactMap { snap in
+      let coordinate =
+        switch mode {
+        case .albums:
+          snap.mapCoordinate
+
+        case .stores:
+          snap.storePlaceId.flatMap {
+            resolvedStores[$0]?.location.coordinate
+          }
+        }
+
+      return .init(
+        snap,
+        coordinate: coordinate,
+      )
+    }
+  }
+
+  func placeIds(for snaps: [Snap]) -> Set<String> {
+    mode == .stores
+      ? Set(snaps.compactMap(\.storePlaceId))
+      : []
+  }
+
+  func store(for cluster: MapCluster<MapClusterItem>) -> MKMapItem? {
+    let members = cluster.members
+
+    guard
+      mode == .stores,
+      members.count > 1,
+      let placeId = members.first?.snap.storePlaceId,
+      members.allSatisfy({ $0.snap.storePlaceId == placeId })
+    else { return nil }
+
+    return resolvedStores[placeId]
+  }
+
+  func centerOnLatest(items: [MapClusterItem]) {
+    guard let coordinate = items.first?.coordinate else {
       return
     }
+
+    let location = CLLocation(
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+    )
 
     position = location.position(across: .kilometers(0.5))
   }
 
-  func showAll(snaps: [Snap]) {
-    let coordinates = snaps.compactMap(\.mapCoordinate)
-
-    guard let first = coordinates.first else {
+  func showAll(items: [MapClusterItem]) {
+    guard let first = items.first else {
       return
     }
 
     var rect = MKMapRect(
-      origin: MKMapPoint(first),
+      origin: MKMapPoint(first.coordinate),
       size: MKMapSize(width: 0, height: 0),
     )
 
-    for coordinate in coordinates.dropFirst() {
-      let point = MKMapPoint(coordinate)
+    for item in items.dropFirst() {
+      let point = MKMapPoint(item.coordinate)
       rect = rect.union(
         MKMapRect(
           origin: point,
@@ -85,8 +199,8 @@ final class AlbumMapViewModel {
       )
     }
 
-    if coordinates.count == 1 {
-      centerOnLatest(snaps: snaps)
+    if rect.width == 0, rect.height == 0 {
+      centerOnLatest(items: items)
     } else {
       position = .rect(
         rect.insetBy(

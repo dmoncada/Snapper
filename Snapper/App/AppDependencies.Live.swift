@@ -15,6 +15,7 @@ struct LiveDependencies: AppDependencies {
   let searchViewModel: AlbumSearchViewModel
   let detailViewModel: AlbumDetailViewModel
   let historyViewModel: AlbumHistoryViewModel
+  let spatialViewModel: AlbumSpatialViewModel
   let locationCoordinator: AlbumLocationCaptureCoordinator
 
   init() {
@@ -38,13 +39,17 @@ struct LiveDependencies: AppDependencies {
     locationProvider = .live
     recordStoreLocator = .live
 
+    let context = modelContainer.mainContext
+
     let logger1 = Logger(label: "\(Constants.appId).\(Features.search)")
     let logger2 = Logger(label: "\(Constants.appId).\(Features.detail)")
     let logger3 = Logger(label: "\(Constants.appId).\(Features.history)")
+    let logger4 = Logger(label: "\(Constants.appId).\(Features.spatial)")
 
     searchViewModel = .init(logger: logger1, apiClient: apiClient, recognizer: imageRecognizer)
     detailViewModel = .init(logger: logger2, apiClient: apiClient)
-    historyViewModel = .init(logger: logger3, context: modelContainer.mainContext)
+    historyViewModel = .init(logger: logger3, context: context)
+    spatialViewModel = .init(logger: logger4, context: context, storeLocator: recordStoreLocator)
     locationCoordinator = .init(locator: locationProvider, storeLocator: recordStoreLocator)
   }
 

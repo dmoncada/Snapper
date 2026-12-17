@@ -54,9 +54,7 @@ struct AlbumHistoryView: View {
           vm.refreshAvailableFilters()
         }
         .overlay {
-          if let state = vm.emptyState {
-            emptyView(state)
-          }
+          EmptyState(state: vm.emptyState)
         }
         .searchable(
           text: $vm.searchText,
@@ -101,9 +99,10 @@ struct AlbumHistoryView: View {
   }
 }
 
-extension AlbumHistoryView {
-  @ViewBuilder
-  private func emptyView(_ state: AlbumHistoryViewModel.EmptyState) -> some View {
+private struct EmptyState: View {
+  let state: AlbumHistoryViewModel.EmptyState?
+
+  var body: some View {
     switch state {
     case .noAlbums:
       ThemeContentUnavailableView.empty(
@@ -119,8 +118,11 @@ extension AlbumHistoryView {
         description: .History.stateEmptyFiltersDescription,
       )
 
-    case .noSearchResults:
-      ThemeContentUnavailableView.search(text: vm.searchText)
+    case .noSearchResults(let searchText):
+      ThemeContentUnavailableView.search(text: searchText)
+
+    default:
+      EmptyView()
     }
   }
 }

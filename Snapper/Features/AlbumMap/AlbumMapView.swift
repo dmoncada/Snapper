@@ -4,12 +4,11 @@ import SwiftUI
 private typealias Cluster = MapCluster<MapClusterItem>
 
 struct AlbumMapView: View {
-  @State private var session = MapClusterSession<MapClusterItem>(
-    coordinate: \.coordinate,
-    radius: 96,
-  )
+  @Environment(\.recordStoreLocator) private var storeLocator
 
-  @State private var vm = AlbumMapViewModel()
+  @Environment(AlbumSpatialViewModel.self) private var vm
+
+  @State private var session = MapClusterSession<MapClusterItem>(radius: 96)
 
   @State private var selectedSnap: Snap?
   @State private var selectedCluster: Cluster?
@@ -17,6 +16,10 @@ struct AlbumMapView: View {
   var body: some View {
     NavigationStack {
       DynamicQueryView(vm.descriptor) { snaps in
+        @Bindable var vm = vm
+        let items = vm.mapItems(for: snaps)
+        let placeIds = vm.placeIds(for: snaps)
+
         Map(position: $vm.position) {
           ClusterAnnotations(session) { cluster in
             AnnotationContent(
@@ -28,18 +31,21 @@ struct AlbumMapView: View {
             AnnotationLabel(cluster: cluster)
           }
         }
-        .mapClustering(session, items: snaps.compactMap(MapClusterItem.init))
+        .mapClustering(session, items: items)
+        .task(id: placeIds) {
+          await vm.resolveStores(for: placeIds)
+        }
         .onAppear {
-          vm.centerOnLatest(snaps: snaps)
+          vm.centerOnLatest(items: items)
         }
         .overlay {
-          EmptyView(snaps: snaps)
+          EmptyState(state: vm.emptyState)
         }
         .toolbar {
-          ToolbarLeading(vm: vm)
+          ModePicker(vm: vm)
         }
         .toolbar {
-          ToolbarTrailing(vm: vm, snaps: snaps)
+          MapControls(vm: vm, items: items)
         }
         .sheet(item: $selectedSnap) { snap in
           AlbumDetailSheet(snap: snap)
@@ -52,31 +58,46 @@ struct AlbumMapView: View {
   }
 }
 
-private struct EmptyView: View {
-  let snaps: [Snap]
+private struct EmptyState: View {
+  let state: AlbumSpatialViewModel.EmptyState?
 
   var body: some View {
-    if snaps.isEmpty {
+    switch state {
+    case .noAlbums:
       ThemeContentUnavailableView.empty(
         .Spatial.stateEmptyAlbumsTitle,
         description: .Spatial.stateEmptyAlbumsDescription,
       )
-    } else if snaps.allSatisfy({ $0.mapCoordinate == nil }) {
+
+    case .noStores:
       ThemeContentUnavailableView.empty(
         .Spatial.stateEmptyLocationsTitle,
         description: .Spatial.stateEmptyLocationsDescription,
       )
+
+    default:
+      EmptyView()
     }
   }
 }
 
-private struct ToolbarLeading: ToolbarContent {
-  private typealias Mode = AlbumMapViewModel.Mode
+private struct ModePicker: ToolbarContent {
+  private typealias Mode = AlbumSpatialViewModel.Mode
 
-  @Bindable var vm: AlbumMapViewModel
+  @Bindable var vm: AlbumSpatialViewModel
+
+  private let placement: ToolbarItemPlacement
+
+  init(
+    vm: AlbumSpatialViewModel,
+    placement: ToolbarItemPlacement = .topBarLeading,
+  ) {
+    self.vm = vm
+    self.placement = placement
+  }
 
   var body: some ToolbarContent {
-    ToolbarItem(placement: .topBarLeading) {
+    ToolbarItem(placement: placement) {
       Picker("Mode", selection: $vm.mode) {
         ForEach(Mode.allCases) { mode in
           Label(mode.resource, systemImage: mode.icon)
@@ -87,27 +108,33 @@ private struct ToolbarLeading: ToolbarContent {
   }
 }
 
-private struct ToolbarTrailing: ToolbarContent {
-  let vm: AlbumMapViewModel
-  let snaps: [Snap]
+private struct MapControls: ToolbarContent {
+  let vm: AlbumSpatialViewModel
+  let items: [MapClusterItem]
+
+  private let placement: ToolbarItemPlacement
+
+  init(
+    vm: AlbumSpatialViewModel,
+    items: [MapClusterItem],
+    placement: ToolbarItemPlacement = .topBarTrailing,
+  ) {
+    self.vm = vm
+    self.items = items
+    self.placement = placement
+  }
 
   var body: some ToolbarContent {
-    let disabled = snaps.allSatisfy { $0.mapCoordinate == nil }
-
-    ToolbarItem(placement: .topBarTrailing) {
+    ToolbarItemGroup(placement: placement) {
       Button(.Spatial.buttonsShowAll, systemImage: "arrow.up.left.and.arrow.down.right") {
-        vm.showAll(snaps: snaps)
+        vm.showAll(items: items)
       }
-      .disabled(disabled)
-    }
+      .disabled(items.isEmpty)
 
-    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-    ToolbarItem(placement: .topBarTrailing) {
       Button(.Spatial.buttonsShowLatest, systemImage: "location.fill") {
-        vm.centerOnLatest(snaps: snaps)
+        vm.centerOnLatest(items: items)
       }
-      .disabled(disabled)
+      .disabled(items.isEmpty)
     }
   }
 }
@@ -156,7 +183,7 @@ extension Snap {
       longitude: longitude,
     )
 
-    return CLLocationCoordinate2DIsValid(coordinate)
+    return coordinate.isValid
       ? coordinate
       : nil
   }

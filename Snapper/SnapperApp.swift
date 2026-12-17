@@ -19,6 +19,7 @@ struct SnapperApp: App {
         .environment(dependencies.searchViewModel)
         .environment(dependencies.detailViewModel)
         .environment(dependencies.historyViewModel)
+        .environment(dependencies.spatialViewModel)
         .environment(dependencies.locationCoordinator)
     }
   }

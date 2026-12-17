@@ -90,10 +90,14 @@ nonisolated struct ProximityHierarchy: Sendable {
 
       for columnOffset in -1 ... 1 {
         let column = (cell.column + columnOffset + columns) % columns
-        for rowOffset in -1 ... 1 {
-          let neighbor = Cell(column: column, row: cell.row + rowOffset)
 
-          for candidate in buckets[neighbor] ?? [] where !claimed[candidate] {
+        for rowOffset in -1 ... 1 {
+          let neighbor = Cell(
+            column: column,
+            row: cell.row + rowOffset,
+          )
+
+          for candidate in buckets[neighbor] ?? [] where claimed[candidate] == false {
             let index = current[candidate]
             let point = nodes[index].point
 

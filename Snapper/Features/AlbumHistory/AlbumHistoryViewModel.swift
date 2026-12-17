@@ -9,7 +9,7 @@ final class AlbumHistoryViewModel {
   enum EmptyState {
     case noAlbums
     case noFilterResults
-    case noSearchResults
+    case noSearchResults(String)
   }
 
   var searchText = ""
@@ -93,7 +93,29 @@ final class AlbumHistoryViewModel {
   }
 
   var title: LocalizedStringResource {
-    .History.title
+    let activeFilters = selectedFilters.subtracting([.all])
+
+    if activeFilters.isEmpty {
+      return .History.title
+    }
+
+    if activeFilters == [.favorites] {
+      return .filtersFavorites
+    }
+
+    if activeFilters.contains(.favorites) {
+      return .filtersMultiFilters
+    }
+
+    if activeFilters.count > 1 {
+      return .filtersMultiGenres
+    }
+
+    if case .genre(let genre) = activeFilters.first {
+      return .string(genre)
+    }
+
+    return .History.title
   }
 
   var subtitle: LocalizedStringResource {
@@ -187,14 +209,16 @@ final class AlbumHistoryViewModel {
   }
 
   var emptyState: EmptyState? {
-    guard filteredCount == 0 else { return nil }
+    if filteredCount > 0 {
+      return nil
+    }
 
     if albumCount == 0 {
       return .noAlbums
     }
 
     if searchText.isEmpty == false {
-      return .noSearchResults
+      return .noSearchResults(searchText)
     }
 
     return .noFilterResults
@@ -208,9 +232,11 @@ final class AlbumHistoryViewModel {
   }
 
   var filteredIds: Set<Snap.ID> {
-    let albums = (try? context.fetch(descriptor)) ?? []
+    if let albums = try? context.fetch(descriptor) {
+      return Set(albums.map(\.id))
+    }
 
-    return Set(albums.map(\.id))
+    return []
   }
 
   var allSelected: Bool {

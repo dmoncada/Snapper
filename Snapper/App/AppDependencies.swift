@@ -12,5 +12,6 @@ protocol AppDependencies {
   var searchViewModel: AlbumSearchViewModel { get }
   var detailViewModel: AlbumDetailViewModel { get }
   var historyViewModel: AlbumHistoryViewModel { get }
+  var spatialViewModel: AlbumSpatialViewModel { get }
   var locationCoordinator: AlbumLocationCaptureCoordinator { get }
 }

@@ -7,6 +7,7 @@ enum Features: String {
   case search
   case detail
   case history
+  case spatial
 }
 
 nonisolated enum StorageUnit {

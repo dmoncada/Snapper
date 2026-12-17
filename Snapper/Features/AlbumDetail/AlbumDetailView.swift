@@ -151,7 +151,7 @@ struct AlbumDetailSection: View {
         }
 
         if let capturedAt {
-          LabeledContent(.Detail.labelsRecognized) {
+          LabeledContent(.Detail.labelsCaptured) {
             VStack(alignment: .trailing, spacing: Spacing.xs) {
               TimelineView(.everyMinute) { _ in
                 Text(capturedAt, format: .relative(presentation: .numeric))

@@ -277,10 +277,13 @@ final class AlbumLocationCaptureCoordinator {
 }
 
 extension CLLocation {
-  fileprivate func isValid(at capturedAt: Date, within window: TimeInterval) -> Bool {
+  fileprivate func isValid(
+    at capturedAt: Date,
+    within window: TimeInterval,
+  ) -> Bool {
     horizontalAccuracy.isFinite
       && horizontalAccuracy >= 0
-      && CLLocationCoordinate2DIsValid(coordinate)
+      && coordinate.isValid
       && abs(timestamp.timeIntervalSince(capturedAt)) <= window
   }
 }

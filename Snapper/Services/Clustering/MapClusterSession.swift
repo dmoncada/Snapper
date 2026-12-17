@@ -47,9 +47,16 @@ final class MapClusterSession<Item: Identifiable> {
   @ObservationIgnored private var space: Namespace.ID?
   @ObservationIgnored private var settleTask: Task<Void, Never>?
 
-  init(coordinate: KeyPath<Item, CLLocationCoordinate2D>, radius: Double = 48) {
+  init(
+    coordinate: KeyPath<Item, CLLocationCoordinate2D>,
+    radius: Double = 48,
+  ) {
     self.coordinate = coordinate
-    self.radius = radius.isFinite ? min(128, max(8, radius)) : 48
+
+    self.radius =
+      radius.isFinite
+      ? min(128, max(8, radius))
+      : 48
   }
 
   func item(for id: Item.ID) -> Item? {
@@ -73,7 +80,7 @@ final class MapClusterSession<Item: Identifiable> {
       let location = item[keyPath: coordinate]
 
       guard
-        CLLocationCoordinate2DIsValid(location),
+        location.isValid,
         values[item.id] == nil
       else { continue }
 
@@ -371,5 +378,11 @@ final class MapClusterSession<Item: Identifiable> {
         return result
       }
     }
+  }
+}
+
+extension MapClusterSession where Item: Locatable {
+  convenience init(radius: Double = 48) {
+    self.init(coordinate: \.coordinate, radius: radius)
   }
 }
