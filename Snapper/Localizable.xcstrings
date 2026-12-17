@@ -173,6 +173,28 @@
         }
       }
     },
+    "filters.multi.filters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple Filters"
+          }
+        }
+      }
+    },
+    "filters.multi.genres" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple Genres"
+          }
+        }
+      }
+    },
     "formats.cassette" : {
       "extractionState" : "manual",
       "localizations" : {
