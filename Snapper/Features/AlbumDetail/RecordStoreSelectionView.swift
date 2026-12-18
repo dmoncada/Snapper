@@ -10,6 +10,10 @@ struct RecordStoreSelectionView: View {
 
   @Bindable var snap: Snap
 
+  private var taskId: UUID? {
+    snap.hasLocation ? snap.id : nil
+  }
+
   var body: some View {
     HStack {
       if size < .accessibility1, let location = snap.location {
@@ -17,16 +21,13 @@ struct RecordStoreSelectionView: View {
         case .loading:
           LoadingProgress()
 
-        case .loaded(let suggestions):
-          SuggestionsCaption(count: suggestions.count)
+        case .loaded(let result) where result.id == snap.id:
+          SuggestionsCaption(count: result.suggestions.count)
           SuggestionsScrollView(
             snap: snap,
             location: location,
-            suggestions: suggestions,
+            suggestions: result.suggestions,
           )
-
-        case .loaded(let suggestions) where suggestions.isEmpty:
-          EmptyView()
 
         default:
           EmptyView()
@@ -43,7 +44,7 @@ struct RecordStoreSelectionView: View {
     }
     .controlSize(.small)
     .imageScale(.small)
-    .task {
+    .task(id: taskId) {
       await locate()
     }
     .sheet(isPresented: $isPresented) {
@@ -54,6 +55,7 @@ struct RecordStoreSelectionView: View {
   private func locate() async {
     if let location = snap.location {
       await model.locate(
+        id: snap.id,
         near: location,
         using: locator,
       )

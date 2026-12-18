@@ -7,7 +7,10 @@ struct RecordStoreError: LocalizedError {}
 @MainActor
 @Observable
 final class RecordStoreSelectionModel {
-  typealias RecordStoreResult = [MKMapItem]
+  typealias RecordStoreResult = (
+    id: UUID,
+    suggestions: [MKMapItem]
+  )
 
   private(set) var state:
     LoadingState<
@@ -18,14 +21,15 @@ final class RecordStoreSelectionModel {
   private(set) var resolvedStore: MKMapItem?
   private(set) var unavailablePlaceId: String?
 
-  var candidates: [MKMapItem] {
-    state.entity ?? []
-  }
-
   func locate(
+    id: UUID,
     near location: CLLocation,
     using locator: any RecordStoreLocating,
   ) async {
+    if case .loaded(let result) = state, result.id == id {
+      return
+    }
+
     state = .loading
 
     do {
@@ -37,7 +41,7 @@ final class RecordStoreSelectionModel {
 
       try Task.checkCancellation()
 
-      state = .loaded(results)
+      state = .loaded((id, results))
     } catch is CancellationError {
       // No-op.
     } catch {

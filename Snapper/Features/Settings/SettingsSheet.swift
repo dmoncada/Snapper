@@ -20,8 +20,8 @@ private struct SettingsView: View {
   @AppStorage(.storageKeys.openFirstResult)
   private var openFirstResult = true
 
-  //  @AppStorage(.storageKeys.autoLinkNearbyStore)
-  //  private var autoLinkNearbyStore = true
+  @AppStorage(.storageKeys.autoLinkNearbyStore)
+  private var autoLinkNearbyStore = true
 
   private let websiteUrl = URL(string: "https://musicsnap.dmoncada.net")
   private let settingsUrl = URL(string: UIApplication.openSettingsURLString)
@@ -67,14 +67,14 @@ private struct SettingsView: View {
                 .foregroundStyle(.secondary)
             }
           }
-          //          Toggle(isOn: $autoLinkNearbyStore) {
-          //            VStack(alignment: .leading) {
-          //              Text(.Settings.sectionsActivityAutolinkLabel)
-          //              Text(.Settings.sectionsActivityAutolinkCaption)
-          //                .font(Typography.Content.caption)
-          //                .foregroundStyle(.secondary)
-          //            }
-          //          }
+          Toggle(isOn: $autoLinkNearbyStore) {
+            VStack(alignment: .leading) {
+              Text(.Settings.sectionsActivityAutolinkLabel)
+              Text(.Settings.sectionsActivityAutolinkCaption)
+                .font(Typography.Content.caption)
+                .foregroundStyle(.secondary)
+            }
+          }
         }
         .toggleStyle(.checkmark(appearance: .highlighted))
         .imageScale(.small)

@@ -112,8 +112,9 @@ class SortModel {
   }
 
   private func save() {
-    guard let data = try? encoder.encode(configuration)
-    else { return }
+    guard let data = try? encoder.encode(configuration) else {
+      return
+    }
 
     UserDefaults.standard.set(data, forKey: .storageKeys.sortConfiguration)
   }

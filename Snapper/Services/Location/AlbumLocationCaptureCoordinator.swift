@@ -33,7 +33,9 @@ final class AlbumLocationCaptureCoordinator {
     resumeStoreLookup(in: context)
     needsCapturePass = true
 
-    if let captureTask { return captureTask }
+    if let captureTask {
+      return captureTask
+    }
 
     let task = Task {
       repeat {

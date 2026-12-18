@@ -4,6 +4,9 @@ import SwiftUI
 private typealias Cluster = MapCluster<MapClusterItem>
 
 struct AlbumMapView: View {
+  @AppStorage(.storageKeys.mapMode)
+  private var storedMode: AlbumSpatialViewModel.Mode = .albums
+
   @Environment(\.recordStoreLocator) private var storeLocator
 
   @Environment(AlbumSpatialViewModel.self) private var vm
@@ -47,6 +50,12 @@ struct AlbumMapView: View {
           AlbumClusterSheet(snaps: cluster.members.map(\.snap))
         }
       }
+    }
+    .onChange(of: storedMode, initial: true) {
+      vm.mode = storedMode
+    }
+    .onChange(of: vm.mode) {
+      storedMode = vm.mode
     }
   }
 }
