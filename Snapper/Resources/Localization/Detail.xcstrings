@@ -336,18 +336,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nearby"
+            "value" : "%1$(count)lld Nearby"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Cerca de aquí"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "À proximité"
           }
         }

@@ -18,7 +18,7 @@ struct RecordStoreSelectionView: View {
           LoadingProgress()
 
         case .loaded(let suggestions):
-          SuggestionsCaption()
+          SuggestionsCaption(count: suggestions.count)
           SuggestionsScrollView(
             snap: snap,
             location: location,
@@ -47,9 +47,7 @@ struct RecordStoreSelectionView: View {
       await locate()
     }
     .sheet(isPresented: $isPresented) {
-      // LocationPicker(hasLocation: snap.hasLocation) { store in
-      //  snap.storePlaceId = store?.identifier?.rawValue
-      // }
+      LocationPickerSheet(selection: $snap.storePlaceId)
     }
   }
 
@@ -73,8 +71,10 @@ private struct LoadingProgress: View {
 }
 
 private struct SuggestionsCaption: View {
+  let count: Int
+
   var body: some View {
-    Text(.Detail.sectionsLocationNearby)
+    Text(.Detail.sectionsLocationNearby(count: count))
       .font(Typography.Content.caption)
       .foregroundStyle(.themePrimary)
   }
@@ -107,7 +107,7 @@ private struct SuggestionsScrollView: View {
 }
 
 extension Snap {
-  fileprivate subscript(isSelected placeId: String) -> Bool {
+  subscript(isSelected placeId: String) -> Bool {
     get { storePlaceId == placeId }
     set {
       if newValue {

@@ -17,9 +17,8 @@ struct AlbumLocationSection: View {
       }
     }
     .sheet(isPresented: $isPresented) {
-      // LocationPicker(hasLocation: snap.hasLocation) { store in
-      //   snap.storePlaceId = store?.identifier?.rawValue
-      // }
+      @Bindable var snap = snap
+      LocationPickerSheet(selection: $snap.storePlaceId)
     }
   }
 

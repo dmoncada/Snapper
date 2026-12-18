@@ -3,7 +3,7 @@ import SwiftUI
 struct RecordStoreToggle: View {
   @Environment(\.locale) private var locale
 
-  @ScaledMetric(relativeTo: .body) private var scaledWidth = 180
+  @ScaledMetric(relativeTo: .body) private var scaledWidth = 120
 
   let title: LocalizedStringResource
 

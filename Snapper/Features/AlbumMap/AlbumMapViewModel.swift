@@ -160,7 +160,7 @@ final class AlbumSpatialViewModel {
       : []
   }
 
-  func storeLabel(for cluster: MapCluster<MapClusterItem>) -> StoreLabel {
+  func storeLabel(for cluster: MapCluster<MapClusterItem>) -> StoreLabel? {
     let placeIds = Set(cluster.members.compactMap(\.snap.storePlaceId))
 
     if placeIds.count > 1 {
@@ -171,7 +171,7 @@ final class AlbumSpatialViewModel {
       return .name(name)
     }
 
-    return .multiple  // TODO(dmoncada): handle corner case.
+    return nil
   }
 
   func centerOnLatest(items: [MapClusterItem]) {
